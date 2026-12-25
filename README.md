@@ -1,2 +1,17 @@
-# shuffleboard
-Shuffleboard de bistrot en AR pour Quest, jouable aussi sur téléphone
+# Shuffleboard AR
+
+Un shuffleboard de bistrot en taille réelle, posé chez toi en réalité augmentée (Meta Quest), ou à jouer sur téléphone et ordinateur.
+
+- Seul contre Marcel, Gégé, Mado ou Nino, sur quatre niveaux
+- À deux en ligne avec un code de quatre lettres et la voix
+- Une série de huit palets pour battre ton record
+- Trois longueurs de table : 2,7 m, 3,7 m et 6,7 m
+
+## Fichiers
+
+- `index.html` : le jeu complet, en une seule page (c'est elle qui est en ligne)
+- `version.json` : numéro de version, pour proposer la mise à jour aux joueurs
+- `source/` : le code d'origine, rangé par parties
+- `construire.py` : fabrique `index.html` et `version.json` à partir de `source/` (`python3 construire.py`)
+
+Polices Abril Fatface et Jost sous licence SIL OFL (textes dans `source/polices/`). Moteur 3D Babylon.js et liaison PeerJS chargés depuis jsDelivr.

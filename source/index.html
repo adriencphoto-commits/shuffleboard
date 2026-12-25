@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Shuffleboard AR</title>
+<meta name="claude:search" content="Jeu de shuffleboard de bistrot en réalité augmentée pour casque Quest, jouable aussi à l'écran, au doigt ou à la souris. Le joueur pousse des palets chromés sur une longue table en érable ciré, vers les zones 1, 2 et 3, sans tomber du bout. Contre un habitué du café à quatre niveaux, contre son propre record, ou à deux avec un code. Trois longueurs de table, aide au lancer réglable. Autres noms : jeu de palets, table shuffleboard, WebXR.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+/*@FONTS@*/
+:root{color-scheme:dark;--nuit:#15120f;--vert:#133a2b;--vert2:#1c4c39;--creme:#f4ecd8;--doux:#b9c9ba;--laiton:#f2c75c;--filet:rgba(244,236,216,.32);--rouge:#a3222a;--bleu:#1f4f9f;--moi:var(--rouge);--moi-t:#fff4e6;--lui:var(--bleu);--lui-t:#eef4ff}
+.bleu{--moi:var(--bleu);--moi-t:#eef4ff;--lui:var(--rouge);--lui-t:#fff4e6}
+*{box-sizing:border-box;min-width:0}
+html{overscroll-behavior:none}body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;background:var(--nuit);color:var(--creme);font:17px/1.4 Jost,"Futura","Century Gothic",system-ui,sans-serif;overflow:hidden}
+#vue{position:fixed;inset:0;width:100%;height:100%;touch-action:none;outline:0;display:block}
+h1,h2,.titre{font-family:"Abril Fatface",Didot,"Bodoni 72",Georgia,serif;font-weight:400;line-height:1.05;margin:0}
+p{margin:0}[hidden]{display:none!important}
+button{font:inherit;color:var(--creme);cursor:pointer;border:1px solid var(--filet);border-radius:6px;min-height:46px;padding:8px 14px;background:transparent}
+button:hover{background:var(--vert2)}button:focus-visible,input:focus-visible{outline:3px solid var(--laiton);outline-offset:2px}
+.fort{background:var(--creme);border-color:var(--creme);color:#12281e;font-weight:600;font-size:19px;min-height:54px}.fort:hover{background:#fff}
+.fort:disabled{opacity:.4;cursor:not-allowed}
+.lien{border:0;padding:8px 4px;text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--filet);color:var(--doux)}
+/* la plaque émaillée */
+#menu{position:fixed;left:max(24px,5vw);top:50%;transform:translateY(-50%);width:min(430px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow-y:auto;background:var(--vert);border-radius:12px;padding:23px 23px 17px;border:7px solid var(--vert);outline:1px solid var(--filet);outline-offset:-7px;box-shadow:0 18px 50px rgba(0,0,0,.45);scrollbar-width:thin;scrollbar-color:var(--filet) transparent}
+#tete{display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:12px}
+#titre{font-size:clamp(38px,6vw,52px)}#arriere{grid-row:1;min-height:44px;width:44px;padding:0;font-size:22px;line-height:1}#tete p{grid-column:1/-1;color:var(--doux);margin-top:6px}
+#menu section{display:grid;gap:12px;margin-top:20px}
+.go{display:grid;gap:10px;margin-top:20px}
+#pied{display:flex;flex-wrap:wrap;justify-content:space-between;margin-top:12px}
+#erreur{color:#ffb3aa;margin-top:10px}#erreur:empty{display:none}
+fieldset{border:0;margin:0;padding:0}legend{padding:0 0 6px;color:var(--doux);font-size:16px}
+fieldset div{display:flex;border:1px solid var(--filet);border-radius:6px;overflow:hidden}
+fieldset button{flex:1 1 0;border:0;border-radius:0;padding:6px 4px;font-size:16px}fieldset button+button{border-left:1px solid var(--filet)}
+fieldset button[aria-pressed=true]{background:var(--creme);color:#12281e;font-weight:600}fieldset button:focus-visible{outline-offset:-3px}
+#habitues{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#habitues button{text-align:left;padding:10px 12px;line-height:1.2}#habitues b{display:block;font:400 22px/1.1 "Abril Fatface",Didot,Georgia,serif;margin-bottom:3px}#habitues span{color:var(--doux);font-size:15px}
+#habitues [aria-pressed=true]{background:var(--creme);color:#12281e}#habitues [aria-pressed=true] span{color:#3d5247}
+/* à deux */
+.choix{border:1px solid var(--filet);border-radius:8px;padding:16px;display:grid;gap:10px}.choix h2{font-size:24px}.choix p{color:var(--doux);font-size:16px}
+#rejoindre{display:grid;grid-template-columns:1fr auto;gap:8px}
+#code{font:400 28px/1 "Abril Fatface",Didot,Georgia,serif;letter-spacing:.2em;text-indent:.2em;text-transform:uppercase;text-align:center;color:#12281e;background:var(--creme);border:0;border-radius:6px;min-height:50px;width:100%}#code::placeholder{color:#8d9384}
+#ticket,#ticket2{background:var(--creme);color:#12281e;border-radius:6px;text-align:center;padding:16px 12px 14px}#ticket p,#ticket2 p{color:#3d5247}#lecode,#r-record{display:block;font:400 64px/1 "Abril Fatface",Didot,Georgia,serif;letter-spacing:.14em;text-indent:.14em;margin:4px 0 2px}
+#o-duo{display:grid;gap:12px}#o-duo:empty{display:none}.places{display:grid;grid-template-columns:1fr 1fr;gap:8px}.place{border-radius:6px;padding:12px 14px}.place b{display:block;font:400 24px/1.1 "Abril Fatface",Didot,Georgia,serif}.place.a{background:var(--moi);color:var(--moi-t)}.place.b{background:var(--lui);color:var(--lui-t)}
+.place span::before{content:'';display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;border:1.5px solid currentColor}.place.ok span::before{background:currentColor}
+#etatduo{color:var(--doux)}#etatduo:empty{display:none}
+#bilan{display:grid;grid-template-columns:1fr 1fr;text-align:center;border-radius:6px;overflow:hidden}#bilan div{padding:8px}#bilan div:first-child{background:var(--moi);color:var(--moi-t)}#bilan div:last-child{background:var(--lui);color:var(--lui-t)}#bilan b{display:block;font:400 54px/1 "Abril Fatface",Didot,Georgia,serif}
+#stats{margin:0}#stats:empty{display:none}#stats div{display:flex;justify-content:space-between;gap:14px;padding:7px 2px;border-bottom:1px solid var(--filet)}#stats dt{color:var(--doux)}#stats dd{margin:0;font-weight:600;text-align:right}
+.go{position:sticky;bottom:0;background:var(--vert);z-index:1;padding:4px 0}
+/* en jeu */
+#jeu{position:fixed;inset:0;display:none;pointer-events:none;z-index:2}
+.rang{position:absolute;left:calc(12px + env(safe-area-inset-left));right:calc(12px + env(safe-area-inset-right));display:flex;justify-content:space-between;align-items:center;gap:10px}.haut{top:calc(12px + env(safe-area-inset-top))}.bas{bottom:calc(12px + env(safe-area-inset-bottom))}
+.eq{display:flex;align-items:center;gap:12px;padding:5px 14px;border-radius:6px;background:var(--moi);color:var(--moi-t);box-shadow:0 3px 14px rgba(0,0,0,.4);min-height:50px;border:2px solid transparent}.eq.lui{background:var(--lui);color:var(--lui-t)}.eq.trait{border-color:var(--laiton)}.eq em{font-style:normal}.eq i{font-style:normal;letter-spacing:.1em;font-size:13px;opacity:.85}.eq b{font:400 32px/1.1 "Abril Fatface",Didot,Georgia,serif;font-variant-numeric:tabular-nums;min-width:1.2em;text-align:right}
+.seul .eq.lui{visibility:hidden}.outils{display:flex;gap:8px}
+#bout{position:absolute;right:calc(12px + env(safe-area-inset-right));top:calc(74px + env(safe-area-inset-top));display:grid;justify-items:center;gap:4px;pointer-events:auto;cursor:pointer}#bout.grand canvas{outline:2px solid var(--laiton);outline-offset:2px;border-radius:6px}#carte{width:92px;height:138px;display:block;filter:drop-shadow(0 3px 8px rgba(0,0,0,.5))}#elan{font-size:14px;color:var(--creme);text-shadow:0 1px 4px #000,0 0 2px #000}
+#fiche{position:fixed;z-index:2;left:50%;transform:translateX(-50%);bottom:calc(76px + env(safe-area-inset-bottom));width:min(430px,calc(100vw - 24px));background:var(--vert);border-radius:8px;padding:11px 16px;pointer-events:none;box-shadow:0 4px 18px rgba(0,0,0,.45);line-height:1.3;text-align:center}
+#guide{position:fixed;z-index:4;left:50%;top:50%;transform:translate(-50%,-50%);width:min(440px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow-y:auto;background:var(--vert);border-radius:12px;padding:20px 20px 16px;box-shadow:0 18px 50px rgba(0,0,0,.6)}#guide h2{font-size:32px;margin-bottom:8px}#guide ul{list-style:none;margin:0;padding:0}#guide li{padding:9px 0;border-top:1px solid var(--filet);color:var(--doux);line-height:1.3}#guide li b{display:block;color:var(--creme);font-weight:600}#guide .fort{width:100%;margin-top:14px}.guide #menu,.guide #fiche,.question #fiche{display:none!important}#jeu button{pointer-events:auto;background:var(--vert);width:46px;padding:0;display:grid;place-items:center}#jeu svg{width:20px;height:20px}#jeu button:disabled{opacity:.45;cursor:default}
+#micro[aria-pressed=true],#vuebout[aria-pressed=true]{background:var(--creme);color:#12281e}#micro[aria-pressed=true] .barre{display:none}#b-micro[aria-pressed=true]{background:var(--creme);color:#12281e}#maj{margin-top:12px;width:100%;border-color:var(--laiton);color:var(--laiton)}
+#choix{position:fixed;z-index:3;left:50%;transform:translateX(-50%);bottom:calc(74px + env(safe-area-inset-bottom));width:min(470px,calc(100vw - 24px));background:var(--vert);border-radius:10px;padding:14px 16px;box-shadow:0 8px 34px rgba(0,0,0,.55)}#choix h2{font-size:25px}#choix p{color:var(--doux);margin-top:4px}[data-etat=menu] #choix{bottom:calc(20px + env(safe-area-inset-bottom))}#choix div{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px;margin-top:12px}#choix button{padding:8px 4px}
+#annonce{position:fixed;left:0;right:0;top:calc(76px + env(safe-area-inset-top));text-align:center;font:400 clamp(28px,7vw,44px)/1.1 "Abril Fatface",Didot,Georgia,serif;opacity:0;transition:opacity .2s;pointer-events:none;text-shadow:0 2px 14px #000,0 0 3px #000;padding:0 14px;z-index:2}
+#annonce.on{opacity:1}#annonce small{display:block;font:400 18px/1.35 Jost,system-ui,sans-serif;color:var(--creme);margin-top:4px}
+[data-etat=jeu] #menu{display:none}.question #menu{display:none}[data-etat=jeu] #jeu{display:block}[data-etat=menu] #annonce{display:none}
+.xr #fiche,.xr #guide,.xr #menu,.xr #jeu,.xr #annonce,.xr #choix{display:none!important}
+#charge{position:fixed;inset:0;display:grid;place-items:center;background:var(--nuit);color:var(--creme);z-index:9;font:400 26px/1.2 "Abril Fatface",Didot,Georgia,serif}
+@media(orientation:portrait),(max-width:760px){#menu{left:12px;top:auto;bottom:calc(12px + env(safe-area-inset-bottom));transform:none;max-height:72dvh;padding:17px 15px 11px}#titre{font-size:38px}#menu section,.go{margin-top:16px}#lecode{font-size:54px}}
+@media(max-height:480px){#menu{top:50%;bottom:auto;left:calc(12px + env(safe-area-inset-left));transform:translateY(-50%);width:min(470px,58vw);max-height:calc(100dvh - 12px);padding:9px 14px 4px}#habitues{grid-template-columns:repeat(4,1fr);gap:6px}#habitues button{padding:8px;text-align:center;min-height:44px}#habitues b{font-size:19px;margin:0}#habitues span,#tete p{display:none}#pied{margin-top:4px}#titre{font-size:30px}#menu section,.go{margin-top:10px;gap:8px}.fort{min-height:46px}#bilan div{padding:4px 14px;display:flex;align-items:center;justify-content:space-between}#bilan div:last-child{flex-direction:row-reverse}#bilan b{font-size:32px}#carte{width:72px;height:108px}#fiche{bottom:auto;top:12px;width:380px;padding:8px 14px}#bout{top:calc(64px + env(safe-area-inset-top))}#choix{left:auto;right:12px;transform:none;width:330px;bottom:12px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body data-etat="accueil">
+<canvas id="vue" aria-label="Table de shuffleboard en 3D"></canvas>
+<main id="menu">
+  <header id="tete"><button id="arriere" type="button" aria-label="Retour">←</button><h1 id="titre">Shuffleboard</h1><p id="sous"></p></header>
+  <section data-v="accueil"><button id="v-reprise" type="button" class="fort" hidden>Reprendre la partie</button><button id="v-solo" class="fort" type="button">Jouer seul</button><button id="v-duo" type="button">Jouer à deux</button><button id="v-serie" type="button">Battre ton record</button></section>
+  <section data-v="serie"><div id="ticket2"><p>À battre sur cette table</p><strong id="r-record">0</strong></div><div id="o-serie"></div></section>
+  <section data-v="solo"><div id="habitues" role="group" aria-label="Adversaire"></div><div id="o-solo" style="display:grid;gap:12px"></div></section>
+  <section id="fin" data-v="pause duo"><div id="bilan"><div><span>Toi</span><b id="b-moi">0</b></div><div><span id="b-nom"></span><b id="b-lui">0</b></div></div><dl id="stats"></dl></section>
+  <section data-v="duo">
+    <div id="libre" class="choix"><h2>Ouvrir une table</h2><p>Tu reçois un code à donner à ton ami.</p><button id="creer" type="button">Obtenir un code</button></div>
+    <div id="venir" class="choix"><h2>Rejoindre une table</h2><form id="rejoindre"><input id="code" maxlength="4" placeholder="CODE" aria-label="Code de la table, quatre lettres" autocomplete="off" autocapitalize="characters" spellcheck="false"><button type="submit">Rejoindre</button></form></div>
+    <div id="ticket" hidden><p>Table</p><strong id="lecode"></strong><p>Donne ce code à ton ami</p></div>
+    <button id="copier" type="button" hidden>Envoyer le lien</button>
+    <div id="places" class="places" hidden><div class="place a"><b>Toi</b><span id="e-moi"></span></div><div class="place b"><b>Ton ami</b><span id="e-ami"></span></div></div>
+    <p id="etatduo" role="status"></p>
+    <div id="o-duo"></div>
+    <button id="b-micro" type="button" hidden>Micro coupé, ouvrir</button>
+  </section>
+  <section data-v="reglages" id="options"></section>
+  <div class="go"><button id="ar" class="fort" type="button" disabled>Jouer en AR</button><button id="essai" type="button">Jouer sur cet écran</button></div>
+  <p id="erreur" role="alert"></p>
+  <button id="maj" type="button" hidden>Nouvelle version du jeu, mettre à jour</button>
+  <footer id="pied"><button id="regler" class="lien" type="button">Réglages</button><button id="changer" class="lien" type="button">Changer d’adversaire</button><button id="regle" class="lien" type="button">Règles</button><button id="abandon" class="lien" type="button">Abandonner</button><button id="retour" class="lien" type="button">Quitter la partie</button><button id="annuler" class="lien" type="button">Quitter la table</button></footer>
+</main>
+<div id="jeu">
+  <div class="rang haut"><div class="eq lui"><em id="nb"></em><i id="ab"></i><b id="tb"></b></div><div class="outils"><button id="micro" type="button" aria-pressed="false" aria-label="Ouvrir le micro" hidden><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="6.4" y="1.4" width="5.2" height="9" rx="2.6"/><path d="M3.4 8.6a5.6 5.6 0 0 0 11.2 0M9 14.2v2.4"/><path class="barre" d="M2.5 2.5l13 13"/></svg></button><button id="vuebout" type="button" aria-pressed="false" aria-label="Voir le bout de la table"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="8.6" cy="8.6" r="5.4"/><path d="m12.7 12.7 4.3 4.3"/></svg></button><button id="pause" type="button" aria-label="Pause"><svg viewBox="0 0 18 18" fill="currentColor"><path d="M3 2h4v14H3zM11 2h4v14h-4z"/></svg></button></div></div>
+  <div id="bout"><canvas id="carte" width="276" height="414" aria-label="Le bout de la table, vu de dessus"></canvas><span id="elan"></span></div>
+  <div class="rang bas"><div class="eq moi"><em>Toi</em><i id="am"></i><b id="tm"></b></div></div>
+</div>
+<div id="fiche" role="status" hidden></div>
+<div id="guide" role="dialog" aria-labelledby="g-titre" hidden><h2 id="g-titre">Règles du jeu</h2><ul id="g-liste"></ul><button id="g-ok" class="fort" type="button">Compris</button></div>
+<div id="choix" role="dialog" hidden><h2 id="c-titre"></h2><p id="c-sous"></p><div id="c-liste"></div></div>
+<div id="annonce" role="status"></div>
+<div id="charge">On dresse la table…</div>
+<script src="https://cdn.jsdelivr.net/npm/babylonjs@9.38.1/babylon.js"></script>
+<script>
+{
+/*@SRC@*/
+}
+</script>
+</body>
+</html>
