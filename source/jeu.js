@@ -17,9 +17,9 @@ const OPTIONS = [
   { k: 'gfx', label: 'Affichage', v: [['auto', 'Auto'], ['fluide', 'Fluide'], ['beau', 'Beau']] },
   { k: 'sound', label: 'Son', v: [[true, 'Oui'], [false, 'Non']] },
 ], REGLES = ['points', 'format', 'glisse', 'sus'], AVANT = ['level', 'style', 'points', 'format']; // règles fixées au début d'un match ; choix faits avant de jouer
-const cfg = { level: 1, style: 'neutre', points: 11, format: 'salon', aide: 2, glisse: 'normale', sus: 4, visee: true, ralenti: true, ecoute: true, gfx: 'auto', sound: true };
+const cfg = { level: 1, style: 'neutre', points: 11, format: 'cafe', aide: 2, glisse: 'normale', sus: 4, visee: true, ralenti: true, ecoute: true, gfx: 'auto', sound: true };
 const garde = (k, v) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } }, relis = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
-{ const s = relis('shuffleboard-ar') || {}; for (const o of OPTIONS) if (o.v.some(v => v[0] === s[o.k])) cfg[o.k] = s[o.k]; }
+{ const s = relis('shuffleboard-reglages') || {}; for (const o of OPTIONS) if (o.v.some(v => v[0] === s[o.k])) cfg[o.k] = s[o.k]; }
 
 const $ = id => document.getElementById(id), V3 = BABYLON.Vector3, Q4 = BABYLON.Quaternion;
 const canvas = $('vue'), DPR = window.devicePixelRatio || 1, BASE = 1 / Math.min(matchMedia('(pointer:coarse)').matches ? 1.8 : 2, DPR);
@@ -39,7 +39,7 @@ const net = new Net(() => etat()), voix = new Voice(net);
 const carnet = { manches: [0, 0], table: '', sus: [0, 0], tombes: [0, 0], belle: [0, 0] };
 
 /* ---------- réglages ---------- */
-function apply() { snd.on = cfg.sound; voix.setHear(cfg.ecoute); garde('shuffleboard-ar', cfg); }
+function apply() { snd.on = cfg.sound; voix.setHear(cfg.ecoute); garde('shuffleboard-reglages', cfg); }
 const enMatch = () => partie.etat === 'jeu';
 const options = () => OPTIONS.filter(o => (!o.duo || net.on) && !(net.on && ['level', 'style'].includes(o.k)) && !(REGLES.includes(o.k) && (enMatch() || net.on && !net.host)));
 function setOpt(k, v) {
@@ -131,7 +131,7 @@ function nouvelleManche() {
 function phase(f) { partie.phase = f; partie.t = 0; boardDirty = true; drawHud(); }
 function prochain() {
   const P = partie, i = P.n, v = vis[i]; film.vite = false; if (!film.garde) film.suivi = null; if (P.mode === 'demo' || (P.mode === 'solo' && !mien(i))) { phase('pense'); cerveau.lancer(i); return; }
-  phase('pose'); snd.leve(monde(v)); glisserVers(v, 0, 0, -0.30, { d: 0.45, h: 0.10, fin: () => { P.P[i].x = 0; P.P[i].u = 0.30; if (state !== 'accueil') snd.pose(monde(v), 0.8); phase('vise'); if (mien(i) && net.on) { snd.tick(true); say('À toi', '', 1.0); } if (mien(i)) { pulseAll(0.2, 25); if (!xrOn && state === 'jeu' && !relis('shuffleboard-vu')) astuce('Pose le doigt sur le palet et pousse-le vers le bout. Il part à la ligne noire.'); } } });
+  phase('pose'); snd.leve(monde(v)); glisserVers(v, 0, 0, -0.30, { d: 0.45, h: 0.10, fin: () => { P.P[i].x = 0; P.P[i].u = 0.30; if (state !== 'accueil') snd.pose(monde(v), 0.8); phase('vise'); if (mien(i) && net.on) { snd.tick(true); say('À toi', '', 1.0); } if (mien(i)) { pulseAll(0.2, 25); if (!xrOn && state === 'jeu' && !relis('shuffleboard-vu2')) astuce('Tire vers toi pour viser, puis lâche. Plus tu tires, plus il va loin.'); } } });
 }
 /* Le bot réfléchit par petites tranches, sans jamais figer l'image. */
 const cerveau = {
@@ -139,7 +139,7 @@ const cerveau = {
   penser() { if (!this.g) return; const t = performance.now(); while (performance.now() - t < (xrOn ? 2 : 4)) { const q = this.g.next(); if (q.done) { this.g = null; this.r = q.value; return; } } },
 };
 function lancer(i, t) { // t : { x, u, vx, vu, w }
-  const P = partie, p = P.P[i], v = vis[i]; v.tenu = ''; v.a = v.c = null; v.th = 0; Object.assign(p, t, { etat: TABLE }); v.x = p.x; v.y = 0; v.z = -p.u; P.der = { i, v: Math.hypot(t.vx, t.vu) }; P.avant = P.P.map(q => q.etat); film.suivi = i; film.coeur = false; film.lent = 0; acc = 0; phase('glisse'); snd.pose(monde(v), 0.35);
+  const P = partie, p = P.P[i], v = vis[i]; v.tenu = ''; v.a = v.c = null; v.th = 0; Object.assign(p, t, { etat: TABLE }); v.x = p.x; v.y = 0; v.z = -p.u; P.der = { i, v: Math.hypot(t.vx, t.vu) }; P.avant = P.P.map(q => q.etat); film.suivi = i; film.coeur = false; film.lent = 0; acc = 0; ficher(''); phase('glisse'); snd.pose(monde(v), 0.35);
 }
 let acc = 0; const EV = [];
 function glisse(dt) {
@@ -157,7 +157,7 @@ function repos() { // tout est arrêté : on regarde ce que le lancer a donné
   if (state === 'jeu') {
     const c = moi ? COL.mint : COL.rose, r = k => moi ? replique('subit', 0.35) : replique(k);
     if (sus) { say('Suspendu !', moi || net.on || P.mode !== 'solo' ? pluriel(P.r.sus, 'point') + ' s’il tient' : r('beau'), 1.7, c); pulseAll(0.5, 80); } else if (chasse && P.mode !== 'serie') say(chasse > 1 ? 'Double chasse !' : 'Chassé !', r('chasse'), 1.5, c);
-    else if (court) say('Trop court', 'il n’a pas passé la ligne', 1.6, moi ? COL.rose : EMAIL.creme); else if (p.etat === TOMBE) say(moi ? 'Tombé' : who(), moi ? Math.abs(p.x) > F().W / 2 ? 'par le côté' : 'un peu trop fort' : replique('rate', 1) || 'tombé', 1.3, moi ? COL.rose : EMAIL.creme); else if (val === 3) say('Trois !', moi ? '' : r('beau'), 1.2, c);
+    else if (court) say('Trop court', 'il n’a pas passé la ligne', 1.6, moi ? COL.rose : EMAIL.creme); else if (p.etat === TOMBE) say(moi ? 'Tombé' : who(), moi ? Math.abs(p.x) > F().W / 2 ? 'par le côté' : 'un peu trop fort' : replique('rate', 1) || 'tombé', 1.3, moi ? COL.rose : EMAIL.creme); else if (val === 3) say('Trois !', moi ? `à ${Math.max(1, Math.round((F().L - p.u - R) * 100))} cm du bord` : r('beau'), 1.3, c);
     else if (moi && val === 0) say('Un peu court', '', 1.0, EMAIL.creme);
   }
 }
@@ -239,11 +239,27 @@ function vitesse(retard) { // pente des derniers instants : la force sur 90 ms, 
   const [, vu] = pente(0.09), [lx, lu] = pente(0.16); return [lu > 0.05 ? vu * clamp(lx / lu, -1, 1) : 0, vu];
 }
 function lacher(retard) {
-  if (!prise) return true; const p = partie.P[partie.n], i = partie.n, [vx, vu] = vitesse(retard), w = prise.w || 0; if (vu < 0.22) { poserIci(); return true; }
-  prise = null; const [x, u] = M.doser(vx, vu, p.u, F(), cire(), cfg.aide), t = { x: p.x, u: p.u, vx: x, vu: u, w: clamp(w * 40 - x * 2, -14, 14) }; vibre(18); pulseAll(0.5, 25);
+  if (!prise) return true; const p = partie.P[partie.n], [vx, vu] = vitesse(retard), w = prise.w || 0; if (vu < 0.22) { poserIci(); return true; }
+  const g = prise.par === 'doigt' ? 0.58 : 1, [x, u] = M.doser(vx * g, vu * g, p.u, F(), cire(), cfg.aide); return partir({ x: p.x, u: p.u, vx: x, vu: u, w: clamp(w * 40 - x * 2, -14, 14) });
+}
+function partir(t) {
+  const i = partie.n, p = partie.P[i]; prise = null; vibre(18); pulseAll(0.5, 25);
   if (net.on) net.tell({ k: 'tir', m: partie.manche, n: i, t: [t.x, t.u, t.vx, t.vu, t.w], a: p.a, s: partie.s, p: partie.P.map(q => [q.etat, q.x, q.u, q.a]) }); lancer(i, t); return true;
 }
-function poserIci() { const v = actif(); prise = null; snd.glisse(null, 0); if (v && v.tenu === 'moi') { v.tenu = ''; snd.pose(monde(v), 0.5); } drawHud(); }
+function poserIci() { const v = actif(); if (prise && prise.u0 !== undefined) { partie.P[partie.n].u = prise.u0; v.z = -prise.u0; } VISE.vue = null; prise = null; snd.glisse(null, 0); if (v && v.tenu === 'moi') { v.tenu = ''; snd.pose(monde(v), 0.5); } drawHud(); }
+/* À l'écran : on tire en arrière, on vise, on lâche. dx, dy : chemin du doigt en pixels depuis l'appui. */
+const VISE = { t: 0, a: 0, vue: null, dep: 0 };
+function viser(dx, dy) {
+  const q = prise, p = partie.P[partie.n], v = actif(), port = clamp(innerHeight * 0.32, 180, 290); if (!aMoi()) return poserIci(); q.mode = 'vise'; q.brut = [clamp((dy - 12) / port, 0, 1), clamp(-dx / port, -1, 1) * 0.24]; if (q.u0 === undefined) { q.u0 = p.u; q.t0 = performance.now(); } majVise();
+  const cran = Math.floor(VISE.t * 14); if (cran !== q.cran) { if (q.cran !== undefined) vibre(4); q.cran = cran; }
+  v.y = 0;
+}
+function majVise() { // la main se fatigue : après une seconde, la visée se met à flotter doucement, et on le voit
+  const q = prise; if (!q || q.mode !== 'vise') return; const p = partie.P[partie.n], v = actif(), s = (performance.now() - q.t0) / 1000, amp = [0, 0.024, 0.006][cfg.aide] * clamp((s - 1) / 2, 0, 1); VISE.t = clamp(q.brut[0] + (q.brut[0] > 0.04 ? Math.sin(s * 2.3) * amp : 0), 0, 1); VISE.a = q.brut[1] + Math.sin(s * 1.7 + 1) * amp * 0.22;
+  p.u = Math.max(R + 0.004, q.u0 - VISE.t * 0.16); v.x = p.x; v.z = -p.u; VISE.vue = VISE.t > 0.04 ? M.prevision(partie.P, partie.n, M.tirer(VISE.t, VISE.a, p.x, p.u, F(), cire()), F(), cire()) : null; boardDirty = true;
+}
+function tirerVise() { const q = prise, p = partie.P[partie.n]; majVise(); if (VISE.t <= 0.04) return poserIci(); const t = M.tirer(VISE.t, VISE.a, p.x, p.u, F(), cire()); VISE.vue = null; partir({ ...t, w: -t.vx * 3 }); }
+const direVise = () => { const w = VISE.vue; if (!w) return 'Annuler'; if (w.k === 'choc') return 'Choc'; if (w.k === 'chute') return 'Tombe'; const s = w.u > F().L - R; return s ? 'Suspendu' : w.val ? pluriel(w.val, 'point') : 'Trop court'; };
 let attenteTir = null;
 function recevoirTir(m) { // le lancer de l'ami : mêmes positions, même vitesse, donc même arrivée
   const P = partie; if (P.etat !== 'jeu' || !Array.isArray(m.t) || !m.t.every(Number.isFinite) || !Array.isArray(m.p) || m.p.length !== 8) return; if (m.m !== P.manche || m.n !== P.n) { if (m.m * 10 + m.n > P.manche * 10 + P.n) attenteTir = m; return; } if (mien(P.n)) return; if (P.phase !== 'vise') { attenteTir = m; return; }
@@ -252,7 +268,7 @@ function recevoirTir(m) { // le lancer de l'ami : mêmes positions, même vitess
 
 /* ---------- vie de la partie ---------- */
 function montrerDemo() { vider(); const P = partie; P.etat = 'idle'; Object.assign(P, { mode: 'demo', camp: 0, un: Math.random() < 0.5 ? 0 : 1, s: [0, 0], manche: 1 }); regler(regles()); over = null; camper(); P.etat = 'demo'; vis.forEach(v => { v.la = false; }); nouvelleManche(); poserTout(); P.t = 0.6; }
-function toMenu() { if (state !== 'jeu') return; if (prise) poserIci(); loin = false; if (vue === 'reglages' || vue === 'regles') vue = avant; state = 'menu'; snd.glisse(null, 0); drawDom(); if (xrOn) showPanel('menu'); }
+function toMenu() { if (state !== 'jeu') return; ficher(''); if (prise) poserIci(); loin = false; if (vue === 'reglages' || vue === 'regles') vue = avant; state = 'menu'; snd.glisse(null, 0); drawDom(); if (xrOn) showPanel('menu'); }
 function play(resume, mode) {
   snd.init(); apply(); taire(); hidePanel(); eveil(true); placerArdoise();
   if (net.on) { state = 'jeu'; if (partie.etat !== 'jeu') demarre = true; if (!net.peerReady) say('En attente de ton ami', 'il doit s’installer aussi', 600); drawDom(); boardDirty = true; return; }
@@ -351,6 +367,7 @@ function dessinerCarte(g, x, y, w, h) {
   g.fillStyle = '#4a2410'; for (const u of [M.ZONE, 2 * M.ZONE]) g.fillRect(px(-f.W / 2), py(f.L - u) - 1, f.W * k, 2); if (f.ligne <= prof) { g.fillStyle = '#b3262e'; g.fillRect(px(-f.W / 2), py(f.L - f.ligne) - 2, f.W * k, 3); }
   for (const [s, u] of [['3', M.ZONE / 2], ['2', M.ZONE * 1.5], ['1', M.ZONE * 2 + 0.17]]) text(g, s, px(0), py(f.L - u) + 1, 0.085 * k, 400, 'rgba(74,36,16,.55)', 'center', AFFICHE);
   partie.P.forEach((p, i) => { const v = vis[i], u = -v.z; if (p.etat === RESERVE || u < f.L - prof - R) return; g.globalAlpha = p.etat === TOMBE ? 0.45 : 1; g.beginPath(); g.arc(px(v.x), py(u), R * k, 0, 7); g.fillStyle = '#f2f3f5'; g.fill(); g.beginPath(); g.arc(px(v.x), py(u), R * k * 0.80, 0, 7); g.fillStyle = EQUIPE[p.eq].hex; g.fill(); if (p.eq) { g.beginPath(); g.arc(px(v.x), py(u), R * k * 0.40, 0, 7); g.lineWidth = Math.max(1.5, R * k * 0.17); g.strokeStyle = '#f4ecd8'; g.stroke(); } else { g.beginPath(); g.arc(px(v.x), py(u), R * k * 0.30, 0, 7); g.fillStyle = '#f4ecd8'; g.fill(); } g.globalAlpha = 1; });
+  if (viseG && cfg.aide > 0 && VISE.vue) { const w = VISE.vue, X1 = px(w.x), Y1 = py(w.u); g.beginPath(); g.arc(X1, Y1, R * k, 0, 7); g.fillStyle = w.k === 'chute' ? 'rgba(179,38,46,.45)' : 'rgba(255,255,255,.65)'; g.fill(); g.lineWidth = 4; g.strokeStyle = w.k === 'chute' ? '#7a1f22' : EQUIPE[equipe(partie.n)].hex; g.stroke(); }
   g.restore();
 }
 const restants = c => partie.P.filter((p, i) => p.etat === RESERVE && (partie.mode === 'serie' || p.eq === c)).length, scoreVu = c => partie.s[c] + (partie.compte && partie.compte.eq === c ? partie.compte.L.slice(0, partie.vu).reduce((a, l) => a + l[1], 0) : 0);
@@ -407,16 +424,22 @@ const flat = { id: null };
 function solSous(x, y) { const r = canvas.getBoundingClientRect(), q = scene.createPickingRay(x - r.left, y - r.top, BABYLON.Matrix.IdentityReadOnly, cam), o = versPlateau(q.origin, _o), d = versPlateau(q.direction, _d, true), t = -o.y / d.y; return d.y < -1e-3 && t > 0 ? [o.x + d.x * t, -(o.z + d.z * t)] : null; }
 canvas.addEventListener('pointerdown', e => {
   if (xrOn || state !== 'jeu' || choix || flat.id !== null) return; ficher('');
-  if (!aMoi()) { if (['glisse', 'attend', 'compte', 'pense', 'geste', 'range'].includes(partie.phase) && !net.on) film.vite = true; return; } if (loin) { loin = false; drawHud(); return; }
-  const s = solSous(e.clientX, e.clientY); if (!s || Math.abs(s[0]) > F().W / 2 + RIGOLE || s[1] > DEPART + 0.12 || s[1] < -0.20) return; if (saisir('doigt', s[0], s[1])) { flat.id = e.pointerId; pousser(s[0], s[1], e.timeStamp / 1000); vibre(8); try { canvas.setPointerCapture(e.pointerId); } catch (_) { } }
+  if (!aMoi()) { if (['glisse', 'attend', 'compte', 'pense', 'geste', 'range'].includes(partie.phase) && !net.on) film.vite = true; return; } if (loin) { loin = false; drawHud(); }
+  const s = solSous(e.clientX, e.clientY) || [0, 0], v = actif(); flat.sol = s; flat.mode = ''; flat.x = e.clientX; flat.y = e.clientY; flat.pres = Math.hypot(s[0] - v.x, s[1] + v.z) < 0.17; if (saisir('doigt', s[0], s[1])) { flat.id = e.pointerId; prise.S.push([e.timeStamp / 1000, s[0] + prise.dx, s[1] + prise.du]); vibre(8); try { canvas.setPointerCapture(e.pointerId); } catch (_) { } }
 });
-canvas.addEventListener('pointermove', e => { if (e.pointerId !== flat.id || !prise) return; for (const q of (e.getCoalescedEvents && e.getCoalescedEvents().length ? e.getCoalescedEvents() : [e])) { const s = solSous(q.clientX, q.clientY) || [0, 9]; if (pousser(s[0], s[1], q.timeStamp / 1000)) { flat.id = null; fini1(); return; } } });
-for (const n of ['pointerup', 'pointercancel']) canvas.addEventListener(n, e => { if (e.pointerId !== flat.id) return; flat.id = null; if (!prise) return; prise.S.push([e.timeStamp / 1000, ...(S => [S[1], S[2]])(prise.S[prise.S.length - 1])]); if (n === 'pointerup') { const avant = partie.phase; lacher(0); if (partie.phase !== avant) fini1(); } else poserIci(); });
-const fini1 = () => { if (!relis('shuffleboard-vu')) garde('shuffleboard-vu', 1); };
+canvas.addEventListener('pointermove', e => {
+  if (e.pointerId !== flat.id || !prise) return; const dx = e.clientX - flat.x, dy = e.clientY - flat.y; // vers le bas on vise, vers le haut on pousse, sur le côté on place
+  if (!flat.mode) { if (Math.hypot(dx, dy) < 9) return; flat.mode = dy > 0 && dy > Math.abs(dx) * 0.55 ? 'viser' : dy < 0 && -dy > Math.abs(dx) * 0.8 && flat.pres ? 'pousser' : flat.pres ? 'placer' : 'viser'; }
+  if (flat.mode === 'placer' && dy > 34 && dy > Math.abs(dx) * 0.8) { flat.mode = 'viser'; flat.x = e.clientX; flat.y = e.clientY - 12; }
+  if (flat.mode === 'viser') return viser(e.clientX - flat.x, e.clientY - flat.y);
+  for (const q of (e.getCoalescedEvents && e.getCoalescedEvents().length ? e.getCoalescedEvents() : [e])) { const s = solSous(q.clientX, q.clientY) || [0, 9]; if (pousser(s[0], flat.mode === 'placer' ? flat.sol[1] : s[1], q.timeStamp / 1000)) { flat.id = null; fini1(); return; } }
+});
+for (const n of ['pointerup', 'pointercancel']) canvas.addEventListener(n, e => { if (e.pointerId !== flat.id) return; flat.id = null; if (!prise) return; const avant = partie.phase; if (n === 'pointercancel') poserIci(); else if (flat.mode === 'viser') tirerVise(); else if (flat.mode === 'pousser') { const l = prise.S[prise.S.length - 1]; prise.S.push([e.timeStamp / 1000, l[1], l[2]]); lacher(0); } else poserIci(); if (partie.phase !== avant) fini1(); });
+const fini1 = () => { if (!relis('shuffleboard-vu2')) garde('shuffleboard-vu2', 1); };
 canvas.addEventListener('contextmenu', e => e.preventDefault());
 function astuce(t) { ficher(t); }
 function ficher(t) { const f = $('fiche'); f.textContent = t; f.hidden = !t; clearTimeout(ficher.h); if (t) ficher.h = setTimeout(() => ficher(''), 7000); }
-const guide = on => { if (on) $('g-liste').innerHTML = LOIS().map(l => `<li><b>${l[0]}</b>${l[1]}</li>`).join(''); $('guide').hidden = !on; document.body.classList.toggle('guide', on); if (on) $('g-ok').focus(); }; $('g-ok').onclick = () => guide(false); $('regle').onclick = () => guide(true);
+const guide = on => { if (on) $('g-liste').innerHTML = LOIS().map(l => `<li><b>${l[0]}</b>${l[1]}</li>`).join(''); $('guide').hidden = !on; document.body.classList.toggle('guide', on); if (on) { $('g-ok').focus({ preventScroll: true }); $('guide').scrollTop = 0; } }; $('g-ok').onclick = () => guide(false); $('regle').onclick = () => guide(true);
 var vibre = ms => { if (!xrOn && state !== 'accueil' && navigator.vibrate) try { navigator.vibrate(ms); } catch (e) { } };
 let veille = null;
 async function eveil(on) { try { if (on && navigator.wakeLock && !veille) { veille = await navigator.wakeLock.request('screen'); veille.addEventListener('release', () => { veille = null; }); } else if (!on && veille) await veille.release(); } catch (e) { } }
@@ -425,16 +448,17 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) { snd
 /* ---------- caméra : derrière le lanceur, puis elle suit le palet jusqu'au bout ---------- */
 const vueC = { p: new V3(), c: new V3(), f: 0.7, k: '', A: null };
 function vueLancer() { // toute la table tient entre les bandeaux du haut et du bas
-  const w = innerWidth, h = innerHeight, k = w + 'x' + h; if (vueC.k === k && vueC.A) return vueC.A; vueC.k = k; const f = F(), asp = w / h, bas = -1 + 2 * (h < 480 ? 20 : 84) / h, haut = 1 - 2 * (h < 480 ? 16 : 78) / h, X = f.W / 2 + RIGOLE + 0.02, zl = -f.L - 0.10; let y = 0.74, b = 0.46, a0, a1, p, T;
-  for (let n = 0; n < 60; n++) { const zp = 0.06; a0 = Math.atan2(y, b - zp); a1 = Math.atan2(y, b - zl); let lo = a1, hi = a0; for (let i = 0; i < 40; i++) { p = (lo + hi) / 2; if (Math.tan(a0 - p) / Math.tan(p - a1) > -bas / haut) lo = p; else hi = p; } T = Math.tan(p - a1) / haut; const prof = Math.hypot(y, b - zp) * Math.cos(a0 - p); if (X / (prof * T * asp) < 0.97) break; y += 0.06; b += 0.022; }
+  const w = innerWidth, h = innerHeight, k = w + 'x' + h; if (vueC.k === k && vueC.A) return vueC.A; vueC.k = k; const f = F(), asp = w / h, bas = -1 + 2 * (h < 480 ? 20 : 84) / h, haut = 1 - 2 * (h < 480 ? 16 : 78) / h, X = f.W / 2 + 0.030, zl = -f.L - 0.08; let y = 0.56, b = 0.40, a0, a1, p, T;
+  for (let n = 0; n < 60; n++) { const zp = -0.10; a0 = Math.atan2(y, b - zp); a1 = Math.atan2(y, b - zl); let lo = a1, hi = a0; for (let i = 0; i < 40; i++) { p = (lo + hi) / 2; if (Math.tan(a0 - p) / Math.tan(p - a1) > -bas / haut) lo = p; else hi = p; } T = Math.tan(p - a1) / haut; const prof = Math.hypot(y, b - zp) * Math.cos(a0 - p); if (X / (prof * T * asp) < 0.97) break; y += 0.04; b += 0.020; }
   const pos = new V3(0, H_TABLE + y, b); return vueC.A = { p: pos, c: new V3(0, H_TABLE + y - Math.sin(p) * 2, b - Math.cos(p) * 2), f: 2 * Math.atan(T) };
 }
-function vueSuivi(u) { const f = F(), asp = innerWidth / innerHeight, fov = 0.72, T = Math.tan(fov / 2), D = Math.max((f.W / 2 + RIGOLE + 0.03) / (T * asp * 0.96), 1.12), a = 0.92, c = clamp(u + 0.10, 0.75, f.L - (asp < 0.8 ? 0.42 : 0.27)); return { p: new V3(0, H_TABLE + Math.sin(a) * D, -c + Math.cos(a) * D), c: new V3(0, H_TABLE, -c), f: fov }; }
+// k : 0 au ras de la planche derrière le palet qui file, 1 au-dessus du bout pour lire les points
+function vueSuivi(u, k = 1) { const f = F(), asp = innerWidth / innerHeight, m = (a, b) => a + (b - a) * k, fov = m(0.86, 0.72), T = Math.tan(fov / 2), D = Math.max((f.W / 2 + m(0.0, RIGOLE * 0.6)) / (T * asp * 0.96), m(0.62, 1.0)), a = m(0.50, 0.92), c = clamp(u + m(0.30, 0.10), 0.75, f.L - (asp < 0.8 ? 0.36 : 0.24)); return { p: new V3(0, H_TABLE + Math.sin(a) * D, -c + Math.cos(a) * D), c: new V3(0, H_TABLE, -c), f: fov }; }
 let orbite = 0;
 function camera(dt) {
   const P = partie, port = innerWidth < innerHeight; let v, k = 1 - Math.exp(-dt * 4);
   if (state === 'accueil') { orbite += dt; const s = Math.sin(orbite * 0.13) * 0.16, L = F().L; v = port ? { p: new V3(0.95 + s, H_TABLE + 1.02, 1.15), c: new V3(-0.10, H_TABLE - 0.62, -0.95), f: 0.86 } : { p: new V3(1.20 + s, H_TABLE + 0.72, 0.62), c: new V3(-0.62, H_TABLE - 0.10, -1.25), f: 0.72 }; }
-  else if (state === 'jeu' && film.suivi !== null && ['glisse', 'attend', 'compte'].includes(P.phase)) { const q = vis[film.suivi]; let u = -q.z; if (P.phase !== 'glisse' || film.bout) u = Math.max(u, film.bout ? F().L : 0); else if (P.P[film.suivi].etat === TOMBE) { const m = vis.filter((w, i) => P.P[i].etat === TABLE && (P.P[i].vu || P.P[i].vx)); if (m.length) u = -m[0].z; } v = vueSuivi(u); k = 1 - Math.exp(-dt * (P.phase === 'glisse' ? 3.2 : 4)); }
+  else if (state === 'jeu' && film.suivi !== null && ['glisse', 'attend', 'compte'].includes(P.phase)) { const q = vis[film.suivi]; let u = -q.z; if (P.phase !== 'glisse' || film.bout) u = Math.max(u, film.bout ? F().L : 0); else if (P.P[film.suivi].etat === TOMBE) { const m = vis.filter((w, i) => P.P[i].etat === TABLE && (P.P[i].vu || P.P[i].vx)); if (m.length) u = -m[0].z; } v = vueSuivi(u, P.phase === 'glisse' ? clamp(1 - (F().L - u - 0.25) / 0.9, 0, 1) : 1); k = 1 - Math.exp(-dt * (P.phase === 'glisse' ? 4.5 : 4)); }
   else if (state === 'jeu' && loin) v = vueSuivi(F().L); else v = vueLancer();
   table.suspensions(state === 'accueil');
   if (!cam.vu || (CALME.matches && state !== 'accueil')) { k = 1; cam.vu = v.c.clone(); } V3.LerpToRef(cam.position, v.p, k, cam.position); V3.LerpToRef(cam.vu, v.c, k, cam.vu); cam.fov += (v.f - cam.fov) * k; cam.setTarget(cam.vu);
@@ -451,7 +475,7 @@ function watch(raw) { if (raw > 0.5) return; perf.n++; perf.t += raw; if (raw > 
 /* ============================================================
    BOUCLE
    ============================================================ */
-let lastT = performance.now(), needPlace = 0, carteT = 0, avantVu = '';
+let viseG = false, lastT = performance.now(), needPlace = 0, carteT = 0, avantVu = '';
 function update(now) {
   const raw = (now - lastT) / 1000, dt = Math.min(0.1, Math.max(0.001, raw)); lastT = now; watch(raw);
   if (xrOn) {
@@ -465,7 +489,9 @@ function update(now) {
   if (net.on) duo(); if (state === 'jeu' || state === 'accueil') { gants.update(dt); derouler(dt); } animer(dt); { const c = xrOn ? versPlateau(xr.baseExperience.camera.position, _o) : null; ami.update(net.on && net.peerReady && !!net.pose, net.pose, dt, xrOn, enMatch() && !mien(Math.min(7, partie.n)) && partie.phase !== 'compte', c); }
   // le palet à lancer appelle la main ; la ligne de visée part droit devant lui
   const moi = aMoi(), a = moi && partie.P[partie.n] ? actif() : null; appel.isVisible = !!a && !prise; if (appel.isVisible) { const s = 0.074 + 0.007 * Math.sin(now * 0.005), pres = hands.some(h => h.near && h.ok); appel.position.set(a.x, 0.003, a.z); appel.scaling.set(s, 0.03, s); mAnneau.alpha = pres ? 1 : 0.55 + 0.25 * Math.sin(now * 0.005); }
-  table.visee.isVisible = !!a && cfg.visee && !loin; if (table.visee.isVisible) { const l = F().L + a.z - R - 0.01; table.visee.position.set(a.x, 0.0009, a.z - R - l / 2); table.visee.scaling.set(1, 1, l); }
+  if (a && prise && prise.mode === 'vise') majVise(); const cb = a && prise && prise.mode === 'vise' ? VISE.vue : null, montre = cb && cfg.aide > 0; table.visee.isVisible = !!a && !loin && (cb ? true : cfg.visee && !(prise && prise.mode === 'vise'));
+  if (table.visee.isVisible) { const an = cb ? VISE.a : 0, l = cb ? (montre ? Math.max(0.02, Math.hypot(cb.x - a.x, cb.u + a.z) - 2 * R) : 0.55) : F().L + a.z - R - 0.01; table.visee.rotation.y = -an; table.visee.position.set(a.x + Math.sin(an) * (R + l / 2), 0.0009, a.z - Math.cos(an) * (R + l / 2)); table.visee.scaling.set(cb ? 1.8 : 1, 1, l); }
+  table.cible.isVisible = !!montre; if (montre) table.cible.position.set(cb.x, 0.002, -cb.u); { const g = !!cb; if (g !== viseG) { viseG = g; $('bout').classList.toggle('vise', g); } if (g) $('elan').textContent = montre ? direVise() : `force ${Math.round(VISE.t * 100)} %`; }
   if (cloche > 0) { cloche -= dt; table.bouton.position.y = 0.0362 - 0.004 * Math.max(0, Math.sin(cloche / 0.25 * Math.PI)); }
   carteT += dt; if (bouge && carteT > 0.12) boardDirty = true;
   if (xrOn) { board.m.isVisible = state === 'jeu' && !panel.m.isVisible; if (msg && now > msg.until) boardDirty = true; if (boardDirty && board.m.isVisible) { boardDirty = false; carteT = 0; drawBoard(); } }
@@ -473,9 +499,9 @@ function update(now) {
   if (snd.ctx) { const c = scene.activeCamera; snd.listener(c.globalPosition, c.getForwardRay(1).direction, V3.UpReadOnly); }
 }
 function drawHud() {
-  if (typeof arOk === 'undefined') return; const P = partie, c = P.camp, seul = P.mode === 'serie', a = seul ? M.serie(P.P, F(), P.r.sus).pts : scoreVu(c), b = scoreVu(1 - c), moi = aMoi(), tour = P.etat === 'jeu' && P.n < 8 && !['compte', 'range'].includes(P.phase) ? (mien(P.n) ? 0 : 1) : -1, d = [a, b, restants(c), restants(1 - c), tour, who(), P.phase, moi, loin, net.on, P.der && P.der.v, seul, P.manche].join('|'); if (d === avantVu) return; avantVu = d;
+  if (typeof arOk === 'undefined') return; const P = partie, c = P.camp, seul = P.mode === 'serie', a = seul ? M.serie(P.P, F(), P.r.sus).pts : scoreVu(c), b = scoreVu(1 - c), moi = aMoi(), tour = P.etat === 'jeu' && P.n < 8 && !['compte', 'range'].includes(P.phase) ? (mien(P.n) ? 0 : 1) : -1, d = [a, b, restants(c), restants(1 - c), tour, who(), P.phase, moi, loin, net.on, P.der && P.der.v, seul, P.manche].join('|'); if (d === avantVu && !viseG) return; avantVu = d;
   $('tm').textContent = a; $('tb').textContent = b; $('nb').textContent = who(); const pts = n => '●'.repeat(n) + '○'.repeat((seul ? 8 : 4) - n); $('am').textContent = pts(restants(c)); $('ab').textContent = pts(restants(1 - c)); document.querySelector('.eq.moi').classList.toggle('trait', tour === 0); document.querySelector('.eq.lui').classList.toggle('trait', tour === 1);
-  $('vuebout').hidden = $('carte').hidden = !(moi || ['pense', 'geste', 'pose', 'range'].includes(P.phase)); $('carte').parentElement.classList.toggle('grand', loin); $('vuebout').setAttribute('aria-pressed', loin); $('elan').textContent = infoElan(); $('elan').hidden = !P.der || $('carte').hidden;
+  $('vuebout').hidden = $('carte').hidden = !(moi || ['pense', 'geste', 'pose', 'range'].includes(P.phase)); $('carte').parentElement.classList.toggle('grand', loin); $('vuebout').setAttribute('aria-pressed', loin); if (!viseG) $('elan').textContent = infoElan(); $('elan').hidden = $('carte').hidden;
 }
 $('vuebout').onclick = $('bout').onclick = () => { if (!aMoi()) return; loin = !loin; drawHud(); };
 scene.onBeforeRenderObservable.add(() => update(performance.now()));

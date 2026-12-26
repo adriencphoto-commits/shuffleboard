@@ -68,8 +68,20 @@ function MOTEUR() {
      L'aide resserre seulement les écarts autour de cet élan, et redresse un peu l'angle. */
   const elan = (F, a, u0) => Math.sqrt(2 * a * Math.max(0.3, F.L - 0.10 - u0));
   function doser(vx, vu, u0, F, a, aide) {
-    const v = Math.sqrt(vx * vx + vu * vu); if (v < 1e-6) return [0, 0]; const ref = elan(F, a, u0), e = [1, 0.6, 0.3][aide], ang = [1, 0.7, 0.4][aide];
+    const v = Math.sqrt(vx * vx + vu * vu); if (v < 1e-6) return [0, 0]; const ref = elan(F, a, u0), e = [1, 0.75, 0.5][aide], ang = [1, 0.85, 0.7][aide];
     const s = Math.min(ref * Math.pow(v / ref, e), ref * 2.6), t = vx / Math.max(vu, 1e-3) * ang, k = Math.sqrt(1 + t * t); return [s * t / k, s / k];
+  }
+
+  /* ---------- viser à l'écran ----------
+     t : combien on a tiré en arrière, de 0 à 1. Jusqu'à BORD, la distance grandit
+     jusqu'au bout, plus finement à l'approche du bord ; au-delà, on frappe de plus en plus fort. */
+  const BORD = 0.74;
+  function tirer(t, angle, x, u, F, a) {
+    const D = F.L - u, k = Math.min(1, t / BORD), d = D * (0.30 + 0.70 * (1 - Math.pow(1 - k, 1.3))); let v = Math.sqrt(2 * a * d); if (t > BORD) v *= 1 + 0.9 * (t - BORD) / (1 - BORD); return { x, u, vx: Math.sin(angle) * v, vu: Math.cos(angle) * v };
+  }
+  // où va ce lancer : arrêt, premier palet touché, ou chute
+  function prevision(P, i, t, F, a) {
+    const Q = copie(P), p = Q[i], E = []; Object.assign(p, { etat: TABLE, w: 0 }, t); for (let n = 0; n < 9600; n++) { const x = p.x, u = p.u, b = pas(Q, F, a, E); if (E.length) return { k: E[0].k, x, u }; if (!b) break; } return { k: 'stop', x: p.x, u: p.u, val: valeur(p, F, 4) };
   }
 
   /* ---------- les habitués ----------
@@ -100,6 +112,6 @@ function MOTEUR() {
     const [vx, vu] = vitesse(best, normal() * sv, normal() * st); return { x: best.x, u: LACHER, vx, vu, w: normal() * 3 };
   }
 
-  return { R, H, PAS, ZONE, DEPART, LACHER, FORMATS, GLISSE, RESERVE, TABLE, TOMBE, palet, copie, pas, jusquauBout, valeur, compter, serie, elan, doser, choisir };
+  return { R, H, PAS, ZONE, DEPART, LACHER, FORMATS, GLISSE, RESERVE, TABLE, TOMBE, palet, copie, pas, jusquauBout, valeur, compter, serie, elan, doser, tirer, prevision, BORD, choisir };
 }
 if (typeof module !== 'undefined') module.exports = MOTEUR;
