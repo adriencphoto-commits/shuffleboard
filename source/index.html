@@ -100,6 +100,7 @@ fieldset button[aria-pressed=true]{background:var(--creme);color:#12281e;font-we
 <div id="choix" role="dialog" hidden><h2 id="c-titre"></h2><p id="c-sous"></p><div id="c-liste"></div></div>
 <div id="annonce" role="status"></div>
 <div id="charge">On dresse la table…</div>
+<script>addEventListener('error', () => { const c = document.getElementById('charge'); if (!c) return; let ok = false; try { ok = !!document.createElement('canvas').getContext('webgl2'); } catch (e) { } c.textContent = ok ? 'Le jeu n’a pas pu se charger. Vérifie ta connexion, puis recharge la page.' : 'Ce navigateur n’affiche pas la 3D. Essaie avec Chrome ou Safari à jour.'; }, true);</script>
 <script src="https://cdn.jsdelivr.net/npm/babylonjs@9.38.1/babylon.js"></script>
 <script>
 {
