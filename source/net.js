@@ -1,12 +1,32 @@
 /* ============================================================
    DEUX JOUEURS : liaison directe entre navigateurs (WebRTC).
-   PeerJS ne sert qu'à se trouver avec un code à 4 lettres.
+   PeerJS ne sert qu'à se trouver avec un code à 6 chiffres.
    Chaque lancer passe par un canal sûr et les deux appareils
    refont la même glisse ; les gestes passent par un canal rapide.
    ============================================================ */
 const PEER_LIB = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js';
 const VERSION = +'@V@' || 1, KEEP = 180000;
-const PREFIX = 'ludaro-shuffleboard-v1-', ABC = 'BCDFGHJKLMNPQRSTVWXZ', PK = 30;
+const PREFIX = 'ludaro-shuffleboard-v1-', PK = 30;
+
+/* Trop de codes faux : on attend 5 minutes, puis 10, 20… une heure au plus. Le compte est commun aux jeux du site. */
+const ESSAIS = {
+  MAX: 5, FENETRE: 6e5, PAUSE: 3e5, PLAFOND: 36e5, cle: 'ludaro-essais', mem: null,
+  lire() {
+    let e = this.mem; const now = Date.now(); try { e = JSON.parse(localStorage.getItem(this.cle) || 'null') || e; } catch (x) { } e = e || {};
+    const fin = Math.min(+e.fin || 0, now + this.PLAFOND);
+    return { t: (Array.isArray(e.t) ? e.t : []).filter(x => x <= now && now - x < this.FENETRE), fin, n: now - fin < 864e5 ? Math.min(+e.n || 0, 9) : 0 };
+  },
+  noter(e) { this.mem = e; try { localStorage.setItem(this.cle, JSON.stringify(e)); } catch (x) { } },
+  attente() { return Math.max(0, this.lire().fin - Date.now()); },
+  faux() { // rend le nombre d'essais qui restent
+    const e = this.lire(); e.t.push(Date.now()); const reste = this.MAX - e.t.length;
+    if (reste <= 0) { e.fin = Date.now() + Math.min(this.PLAFOND, this.PAUSE * 2 ** e.n); e.n++; e.t = []; }
+    this.noter(e); return Math.max(0, reste);
+  },
+  bon() { this.noter({ t: [], fin: 0, n: 0 }); },
+  mot() { const m = Math.ceil(this.attente() / 60000); return `Trop de codes faux. Réessaie dans ${m} minute${m > 1 ? 's' : ''}.`; }
+};
+const hasard = n => { const a = crypto.getRandomValues(new Uint32Array(n)); return Array.from(a); };
 
 class Net {
   constructor(etat) { // etat() : la partie en cours, pour la retrouver après une coupure
@@ -16,7 +36,7 @@ class Net {
   reset() { this.seq = 0; this.rseq = -1; this.ready = this.peerReady = false; this.last = 0; this.pose = null; }
 
   /* ---------- connexion ---------- */
-  lib() { return window.Peer ? Promise.resolve() : new Promise((ok, no) => { const s = document.createElement('script'); s.src = PEER_LIB; s.onload = ok; s.onerror = () => no(new Error('lib')); document.head.append(s); }); }
+  lib() { return window.Peer ? Promise.resolve() : new Promise((ok, no) => { const s = document.createElement('script'); s.src = PEER_LIB; s.integrity = 'sha384-x0YgkOr/3UOZP2CRDxGW9e0Q+2Qjyr3uJrm4xU32Y7ZCNAo7Cc7bjhrZMi/dwczu'; s.crossOrigin = 'anonymous'; s.onload = ok; s.onerror = () => no(new Error('lib')); document.head.append(s); }); }
   set(st) { this.status = st; this.onChange(); }
   async open(id) {
     await this.lib();
@@ -29,9 +49,9 @@ class Net {
     });
   }
   async create() {
-    this.close(true); this.host = true; this.note = ''; this.jeton = Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2); this.set('ouverture');
+    this.close(true); this.host = true; this.note = ''; this.jeton = hasard(4).map(x => x.toString(36)).join(''); this.set('ouverture');
     for (let k = 0; k < 4; k++) {
-      const code = Array.from({ length: 4 }, () => ABC[Math.floor(Math.random() * ABC.length)]).join('');
+      const code = String(hasard(1)[0] % 1e6).padStart(6, '0');
       try { await this.open(PREFIX + code); this.code = code; this.set('attente'); return; }
       catch (e) { if (this.peer) this.peer.destroy(); if (e.type !== 'unavailable-id') { this.error(e); return; } }
     }
@@ -44,7 +64,7 @@ class Net {
     this.link(c);
   }
   async join(code) {
-    this.close(true); this.host = false; this.code = code; this.jeton = ''; this.old = false; this.set('recherche');
+    if (ESSAIS.attente()) return this.error(new Error('pause')); this.close(true); this.host = false; this.code = code; this.jeton = ''; this.old = false; this.set('recherche');
     try {
       const p = await this.open(undefined);
       this.fail = e => { if (!this.on) this.error(e); };
@@ -53,7 +73,7 @@ class Net {
     } catch (e) { this.error(e); }
   }
   error(e) {
-    const t = e && e.type, m = t === 'peer-unavailable' ? 'Aucune table avec ce code. Vérifie les lettres, et que ton ami a bien sa page ouverte.'
+    const t = e && e.type, reste = t === 'peer-unavailable' ? ESSAIS.faux() : -1, m = e.message === 'pause' || reste === 0 ? ESSAIS.mot() : reste > 0 ? `Aucune table avec ce code. Vérifie les chiffres, et que ton ami a bien sa page ouverte.${reste < 3 ? ` Encore ${reste} essai${reste > 1 ? 's' : ''}.` : ''}`
       : e.message === 'complet' ? 'Cette table est déjà complète.' : e.message === 'direct' ? 'La liaison directe n’aboutit pas. Essayez sur le même Wi-Fi.'
       : e.message === 'vieux' ? 'Ta version du jeu est plus ancienne que celle de ton ami. Mets-la à jour, tu reviendras à sa table.' : e.message === 'ami' ? 'Ton ami a une version plus ancienne du jeu. Demande-lui de recharger sa page, puis d’ouvrir une nouvelle table.' : 'Service de mise en relation injoignable. Réessaie dans un instant.';
     const c = this.code; this.close(true); this.old = e.message === 'vieux'; this.oldCode = c; this.err = m; this.set('erreur'); this.err = '';
@@ -81,7 +101,7 @@ class Net {
   greet(m) { // premiers messages, avant la partie
     if (m.k === 'bonjour' && !this.host) {
       clearTimeout(this.hello); if (+m.v !== VERSION) { this.error(new Error(+m.v > VERSION ? 'vieux' : 'ami')); return true; }
-      this.jeton = String(m.j || ''); this.settled(); return true;
+      ESSAIS.bon(); this.jeton = String(m.j || ''); this.settled(); return true;
     }
     if (m.k === 'version') { this.error(new Error(+m.v > VERSION ? 'vieux' : 'ami')); return true; }
     if (m.k === 'complet') { this.error(new Error('complet')); return true; }
@@ -116,7 +136,7 @@ class Net {
   forget() { try { sessionStorage.removeItem('shuffleboard-table'); } catch (e) { } }
   restore() { // page rechargée ou fermée par le téléphone en pleine partie
     let r; try { r = JSON.parse(sessionStorage.getItem('shuffleboard-table') || 'null'); } catch (e) { } this.forget();
-    if (!r || r.v !== VERSION || !/^[A-Z]{4}$/.test(r.code) || !(Date.now() - r.t < KEEP)) return false;
+    if (!r || r.v !== VERSION || !/^\d{6}$/.test(r.code) || !(Date.now() - r.t < KEEP)) return false;
     this.host = !!r.host; this.code = r.code; this.jeton = String(r.j); this.reset(); this.on = true; this.status = 'connecte'; this.garde = r.p;
     this.cut = this.tick = performance.now(); this.next = this.cut + 600; this.beat = setInterval(() => this.pulse(), 1000); this.lib().catch(() => { }); this.onEvent('connecte'); this.onEvent('coupe'); return true;
   }

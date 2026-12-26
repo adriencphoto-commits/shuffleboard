@@ -77,7 +77,7 @@ fieldset button[aria-pressed=true]{background:var(--creme);color:#12281e;font-we
   <section id="fin" data-v="pause duo"><div id="bilan"><div><span>Toi</span><b id="b-moi">0</b></div><div><span id="b-nom"></span><b id="b-lui">0</b></div></div><dl id="stats"></dl></section>
   <section data-v="duo">
     <div id="libre" class="choix"><h2>Ouvrir une table</h2><p>Tu reçois un code à donner à ton ami.</p><button id="creer" type="button">Obtenir un code</button></div>
-    <div id="venir" class="choix"><h2>Rejoindre une table</h2><form id="rejoindre"><input id="code" maxlength="4" placeholder="CODE" aria-label="Code de la table, quatre lettres" autocomplete="off" autocapitalize="characters" spellcheck="false"><button type="submit">Rejoindre</button></form></div>
+    <div id="venir" class="choix"><h2>Rejoindre une table</h2><form id="rejoindre"><input id="code" maxlength="6" inputmode="numeric" pattern="[0-9]*" placeholder="000000" aria-label="Code de la table, six chiffres" autocomplete="off" spellcheck="false"><button type="submit">Rejoindre</button></form></div>
     <div id="ticket" hidden><p>Table</p><strong id="lecode"></strong><p>Donne ce code à ton ami</p></div>
     <button id="copier" type="button" hidden>Envoyer le lien</button>
     <div id="places" class="places" hidden><div class="place a"><b>Toi</b><span id="e-moi"></span></div><div class="place b"><b>Ton ami</b><span id="e-ami"></span></div></div>
@@ -102,7 +102,7 @@ fieldset button[aria-pressed=true]{background:var(--creme);color:#12281e;font-we
 <div id="annonce" role="status"></div>
 <div id="charge">On dresse la table…</div>
 <script>addEventListener('error', () => { const c = document.getElementById('charge'); if (!c) return; let ok = false; try { ok = !!document.createElement('canvas').getContext('webgl2'); } catch (e) { } c.textContent = ok ? 'Le jeu n’a pas pu se charger. Vérifie ta connexion, puis recharge la page.' : 'Ce navigateur n’affiche pas la 3D. Essaie avec Chrome ou Safari à jour.'; }, true);</script>
-<script src="https://cdn.jsdelivr.net/npm/babylonjs@9.38.1/babylon.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/babylonjs@9.38.1/babylon.js" integrity="sha384-XfXiVN6DZt3wb36Y5cmq7/BNklkkZPfLx6z/nsqk3MHwiB/bPdnEs6Yagwa9aaEq" crossorigin="anonymous"></script>
 <script>
 {
 /* ============================================================
@@ -579,13 +579,33 @@ class Son {
 
 /* ============================================================
    DEUX JOUEURS : liaison directe entre navigateurs (WebRTC).
-   PeerJS ne sert qu'à se trouver avec un code à 4 lettres.
+   PeerJS ne sert qu'à se trouver avec un code à 6 chiffres.
    Chaque lancer passe par un canal sûr et les deux appareils
    refont la même glisse ; les gestes passent par un canal rapide.
    ============================================================ */
 const PEER_LIB = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js';
-const VERSION = +'202612260522' || 1, KEEP = 180000;
-const PREFIX = 'ludaro-shuffleboard-v1-', ABC = 'BCDFGHJKLMNPQRSTVWXZ', PK = 30;
+const VERSION = +'202612260643' || 1, KEEP = 180000;
+const PREFIX = 'ludaro-shuffleboard-v1-', PK = 30;
+
+/* Trop de codes faux : on attend 5 minutes, puis 10, 20… une heure au plus. Le compte est commun aux jeux du site. */
+const ESSAIS = {
+  MAX: 5, FENETRE: 6e5, PAUSE: 3e5, PLAFOND: 36e5, cle: 'ludaro-essais', mem: null,
+  lire() {
+    let e = this.mem; const now = Date.now(); try { e = JSON.parse(localStorage.getItem(this.cle) || 'null') || e; } catch (x) { } e = e || {};
+    const fin = Math.min(+e.fin || 0, now + this.PLAFOND);
+    return { t: (Array.isArray(e.t) ? e.t : []).filter(x => x <= now && now - x < this.FENETRE), fin, n: now - fin < 864e5 ? Math.min(+e.n || 0, 9) : 0 };
+  },
+  noter(e) { this.mem = e; try { localStorage.setItem(this.cle, JSON.stringify(e)); } catch (x) { } },
+  attente() { return Math.max(0, this.lire().fin - Date.now()); },
+  faux() { // rend le nombre d'essais qui restent
+    const e = this.lire(); e.t.push(Date.now()); const reste = this.MAX - e.t.length;
+    if (reste <= 0) { e.fin = Date.now() + Math.min(this.PLAFOND, this.PAUSE * 2 ** e.n); e.n++; e.t = []; }
+    this.noter(e); return Math.max(0, reste);
+  },
+  bon() { this.noter({ t: [], fin: 0, n: 0 }); },
+  mot() { const m = Math.ceil(this.attente() / 60000); return `Trop de codes faux. Réessaie dans ${m} minute${m > 1 ? 's' : ''}.`; }
+};
+const hasard = n => { const a = crypto.getRandomValues(new Uint32Array(n)); return Array.from(a); };
 
 class Net {
   constructor(etat) { // etat() : la partie en cours, pour la retrouver après une coupure
@@ -595,7 +615,7 @@ class Net {
   reset() { this.seq = 0; this.rseq = -1; this.ready = this.peerReady = false; this.last = 0; this.pose = null; }
 
   /* ---------- connexion ---------- */
-  lib() { return window.Peer ? Promise.resolve() : new Promise((ok, no) => { const s = document.createElement('script'); s.src = PEER_LIB; s.onload = ok; s.onerror = () => no(new Error('lib')); document.head.append(s); }); }
+  lib() { return window.Peer ? Promise.resolve() : new Promise((ok, no) => { const s = document.createElement('script'); s.src = PEER_LIB; s.integrity = 'sha384-x0YgkOr/3UOZP2CRDxGW9e0Q+2Qjyr3uJrm4xU32Y7ZCNAo7Cc7bjhrZMi/dwczu'; s.crossOrigin = 'anonymous'; s.onload = ok; s.onerror = () => no(new Error('lib')); document.head.append(s); }); }
   set(st) { this.status = st; this.onChange(); }
   async open(id) {
     await this.lib();
@@ -608,9 +628,9 @@ class Net {
     });
   }
   async create() {
-    this.close(true); this.host = true; this.note = ''; this.jeton = Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2); this.set('ouverture');
+    this.close(true); this.host = true; this.note = ''; this.jeton = hasard(4).map(x => x.toString(36)).join(''); this.set('ouverture');
     for (let k = 0; k < 4; k++) {
-      const code = Array.from({ length: 4 }, () => ABC[Math.floor(Math.random() * ABC.length)]).join('');
+      const code = String(hasard(1)[0] % 1e6).padStart(6, '0');
       try { await this.open(PREFIX + code); this.code = code; this.set('attente'); return; }
       catch (e) { if (this.peer) this.peer.destroy(); if (e.type !== 'unavailable-id') { this.error(e); return; } }
     }
@@ -623,7 +643,7 @@ class Net {
     this.link(c);
   }
   async join(code) {
-    this.close(true); this.host = false; this.code = code; this.jeton = ''; this.old = false; this.set('recherche');
+    if (ESSAIS.attente()) return this.error(new Error('pause')); this.close(true); this.host = false; this.code = code; this.jeton = ''; this.old = false; this.set('recherche');
     try {
       const p = await this.open(undefined);
       this.fail = e => { if (!this.on) this.error(e); };
@@ -632,7 +652,7 @@ class Net {
     } catch (e) { this.error(e); }
   }
   error(e) {
-    const t = e && e.type, m = t === 'peer-unavailable' ? 'Aucune table avec ce code. Vérifie les lettres, et que ton ami a bien sa page ouverte.'
+    const t = e && e.type, reste = t === 'peer-unavailable' ? ESSAIS.faux() : -1, m = e.message === 'pause' || reste === 0 ? ESSAIS.mot() : reste > 0 ? `Aucune table avec ce code. Vérifie les chiffres, et que ton ami a bien sa page ouverte.${reste < 3 ? ` Encore ${reste} essai${reste > 1 ? 's' : ''}.` : ''}`
       : e.message === 'complet' ? 'Cette table est déjà complète.' : e.message === 'direct' ? 'La liaison directe n’aboutit pas. Essayez sur le même Wi-Fi.'
       : e.message === 'vieux' ? 'Ta version du jeu est plus ancienne que celle de ton ami. Mets-la à jour, tu reviendras à sa table.' : e.message === 'ami' ? 'Ton ami a une version plus ancienne du jeu. Demande-lui de recharger sa page, puis d’ouvrir une nouvelle table.' : 'Service de mise en relation injoignable. Réessaie dans un instant.';
     const c = this.code; this.close(true); this.old = e.message === 'vieux'; this.oldCode = c; this.err = m; this.set('erreur'); this.err = '';
@@ -660,7 +680,7 @@ class Net {
   greet(m) { // premiers messages, avant la partie
     if (m.k === 'bonjour' && !this.host) {
       clearTimeout(this.hello); if (+m.v !== VERSION) { this.error(new Error(+m.v > VERSION ? 'vieux' : 'ami')); return true; }
-      this.jeton = String(m.j || ''); this.settled(); return true;
+      ESSAIS.bon(); this.jeton = String(m.j || ''); this.settled(); return true;
     }
     if (m.k === 'version') { this.error(new Error(+m.v > VERSION ? 'vieux' : 'ami')); return true; }
     if (m.k === 'complet') { this.error(new Error('complet')); return true; }
@@ -695,7 +715,7 @@ class Net {
   forget() { try { sessionStorage.removeItem('shuffleboard-table'); } catch (e) { } }
   restore() { // page rechargée ou fermée par le téléphone en pleine partie
     let r; try { r = JSON.parse(sessionStorage.getItem('shuffleboard-table') || 'null'); } catch (e) { } this.forget();
-    if (!r || r.v !== VERSION || !/^[A-Z]{4}$/.test(r.code) || !(Date.now() - r.t < KEEP)) return false;
+    if (!r || r.v !== VERSION || !/^\d{6}$/.test(r.code) || !(Date.now() - r.t < KEEP)) return false;
     this.host = !!r.host; this.code = r.code; this.jeton = String(r.j); this.reset(); this.on = true; this.status = 'connecte'; this.garde = r.p;
     this.cut = this.tick = performance.now(); this.next = this.cut + 600; this.beat = setInterval(() => this.pulse(), 1000); this.lib().catch(() => { }); this.onEvent('connecte'); this.onEvent('coupe'); return true;
   }
@@ -1329,8 +1349,8 @@ $('b-micro').onclick = $('micro').onclick = () => { snd.init(); voix.toggle(); }
 $('maj').onclick = () => { const h = net.oldCode ? '#' + net.oldCode : location.hash; location.replace(location.pathname + '?v=' + (nouvelleV || Date.now()) + h); };
 if (!cadre && location.protocol === 'https:') fetch('version.json?' + Date.now(), { cache: 'no-store' }).then(q => q.json()).then(q => { if (+q.v > VERSION) { nouvelleV = +q.v; drawDom(); } }).catch(() => { });
 $('creer').onclick = () => { snd.init(); net.create(); };
-$('code').oninput = e => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4); };
-$('rejoindre').onsubmit = e => { e.preventDefault(); snd.init(); const c = $('code').value; if (/^[A-Z]{4}$/.test(c)) net.join(c); else { $('etatduo').textContent = 'Le code fait quatre lettres.'; $('code').focus(); } };
+$('code').oninput = e => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 6); };
+$('rejoindre').onsubmit = e => { e.preventDefault(); snd.init(); const c = $('code').value; if (/^\d{6}$/.test(c)) net.join(c); else { $('etatduo').textContent = 'Le code fait six chiffres.'; $('code').focus(); } };
 $('annuler').onclick = () => { if (net.on) { net.gone(true); net.status = ''; } else net.close(); vue = 'duo'; drawDom(); };
 $('copier').onclick = async () => { const u = location.href.split('#')[0] + '#' + net.code; if (navigator.share) try { await navigator.share({ title: 'Shuffleboard', text: 'Rejoins ma table de shuffleboard, code ' + net.code, url: u }); return; } catch (e) { if (e.name === 'AbortError') return; } try { await navigator.clipboard.writeText(u); $('copier').textContent = 'Lien copié'; } catch (e) { $('copier').textContent = u; } setTimeout(() => { $('copier').textContent = 'Envoyer le lien'; }, 2500); };
 
@@ -1378,7 +1398,7 @@ addEventListener('resize', () => { engine.resize(); vueC.k = ''; }); addEventLis
 montrerDemo(); placerArdoise(); drawDom(); table.freeze(true); startQuality(); engine.runRenderLoop(() => scene.render());
 if (document.fonts) Promise.all([document.fonts.load('40px "Abril Fatface"'), document.fonts.load('40px Jost'), document.fonts.load('600 40px Jost')]).then(() => { table.lettres(); boardDirty = true; });
 $('charge').remove();
-{ const m = /^#([A-Z]{4})$/.exec(location.hash); if (!cadre && net.restore()) { } else if (m && !cadre) { vue = 'duo'; $('code').value = m[1]; setTimeout(() => net.join(m[1]), 400); } }
+{ const m = /^#(\d{6})$/.exec(location.hash); if (!cadre && net.restore()) { } else if (m && !cadre) { vue = 'duo'; $('code').value = m[1]; setTimeout(() => net.join(m[1]), 400); } }
 
 
 }

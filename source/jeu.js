@@ -557,8 +557,8 @@ $('b-micro').onclick = $('micro').onclick = () => { snd.init(); voix.toggle(); }
 $('maj').onclick = () => { const h = net.oldCode ? '#' + net.oldCode : location.hash; location.replace(location.pathname + '?v=' + (nouvelleV || Date.now()) + h); };
 if (!cadre && location.protocol === 'https:') fetch('version.json?' + Date.now(), { cache: 'no-store' }).then(q => q.json()).then(q => { if (+q.v > VERSION) { nouvelleV = +q.v; drawDom(); } }).catch(() => { });
 $('creer').onclick = () => { snd.init(); net.create(); };
-$('code').oninput = e => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4); };
-$('rejoindre').onsubmit = e => { e.preventDefault(); snd.init(); const c = $('code').value; if (/^[A-Z]{4}$/.test(c)) net.join(c); else { $('etatduo').textContent = 'Le code fait quatre lettres.'; $('code').focus(); } };
+$('code').oninput = e => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 6); };
+$('rejoindre').onsubmit = e => { e.preventDefault(); snd.init(); const c = $('code').value; if (/^\d{6}$/.test(c)) net.join(c); else { $('etatduo').textContent = 'Le code fait six chiffres.'; $('code').focus(); } };
 $('annuler').onclick = () => { if (net.on) { net.gone(true); net.status = ''; } else net.close(); vue = 'duo'; drawDom(); };
 $('copier').onclick = async () => { const u = location.href.split('#')[0] + '#' + net.code; if (navigator.share) try { await navigator.share({ title: 'Shuffleboard', text: 'Rejoins ma table de shuffleboard, code ' + net.code, url: u }); return; } catch (e) { if (e.name === 'AbortError') return; } try { await navigator.clipboard.writeText(u); $('copier').textContent = 'Lien copié'; } catch (e) { $('copier').textContent = u; } setTimeout(() => { $('copier').textContent = 'Envoyer le lien'; }, 2500); };
 
@@ -606,4 +606,4 @@ addEventListener('resize', () => { engine.resize(); vueC.k = ''; }); addEventLis
 montrerDemo(); placerArdoise(); drawDom(); table.freeze(true); startQuality(); engine.runRenderLoop(() => scene.render());
 if (document.fonts) Promise.all([document.fonts.load('40px "Abril Fatface"'), document.fonts.load('40px Jost'), document.fonts.load('600 40px Jost')]).then(() => { table.lettres(); boardDirty = true; });
 $('charge').remove();
-{ const m = /^#([A-Z]{4})$/.exec(location.hash); if (!cadre && net.restore()) { } else if (m && !cadre) { vue = 'duo'; $('code').value = m[1]; setTimeout(() => net.join(m[1]), 400); } }
+{ const m = /^#(\d{6})$/.exec(location.hash); if (!cadre && net.restore()) { } else if (m && !cadre) { vue = 'duo'; $('code').value = m[1]; setTimeout(() => net.join(m[1]), 400); } }

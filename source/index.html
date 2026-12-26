@@ -76,7 +76,7 @@ fieldset button[aria-pressed=true]{background:var(--creme);color:#12281e;font-we
   <section id="fin" data-v="pause duo"><div id="bilan"><div><span>Toi</span><b id="b-moi">0</b></div><div><span id="b-nom"></span><b id="b-lui">0</b></div></div><dl id="stats"></dl></section>
   <section data-v="duo">
     <div id="libre" class="choix"><h2>Ouvrir une table</h2><p>Tu reçois un code à donner à ton ami.</p><button id="creer" type="button">Obtenir un code</button></div>
-    <div id="venir" class="choix"><h2>Rejoindre une table</h2><form id="rejoindre"><input id="code" maxlength="4" placeholder="CODE" aria-label="Code de la table, quatre lettres" autocomplete="off" autocapitalize="characters" spellcheck="false"><button type="submit">Rejoindre</button></form></div>
+    <div id="venir" class="choix"><h2>Rejoindre une table</h2><form id="rejoindre"><input id="code" maxlength="6" inputmode="numeric" pattern="[0-9]*" placeholder="000000" aria-label="Code de la table, six chiffres" autocomplete="off" spellcheck="false"><button type="submit">Rejoindre</button></form></div>
     <div id="ticket" hidden><p>Table</p><strong id="lecode"></strong><p>Donne ce code à ton ami</p></div>
     <button id="copier" type="button" hidden>Envoyer le lien</button>
     <div id="places" class="places" hidden><div class="place a"><b>Toi</b><span id="e-moi"></span></div><div class="place b"><b>Ton ami</b><span id="e-ami"></span></div></div>
@@ -101,7 +101,7 @@ fieldset button[aria-pressed=true]{background:var(--creme);color:#12281e;font-we
 <div id="annonce" role="status"></div>
 <div id="charge">On dresse la table…</div>
 <script>addEventListener('error', () => { const c = document.getElementById('charge'); if (!c) return; let ok = false; try { ok = !!document.createElement('canvas').getContext('webgl2'); } catch (e) { } c.textContent = ok ? 'Le jeu n’a pas pu se charger. Vérifie ta connexion, puis recharge la page.' : 'Ce navigateur n’affiche pas la 3D. Essaie avec Chrome ou Safari à jour.'; }, true);</script>
-<script src="https://cdn.jsdelivr.net/npm/babylonjs@9.38.1/babylon.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/babylonjs@9.38.1/babylon.js" integrity="sha384-XfXiVN6DZt3wb36Y5cmq7/BNklkkZPfLx6z/nsqk3MHwiB/bPdnEs6Yagwa9aaEq" crossorigin="anonymous"></script>
 <script>
 {
 /*@SRC@*/
