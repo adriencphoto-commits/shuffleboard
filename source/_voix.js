@@ -39,6 +39,8 @@ class Voice {
     } else if (ok && d.type === 'answer' && this.net.host && this.pc && m.id === this.id) { await this.pc.setRemoteDescription({ type: 'answer', sdp: d.sdp }); for (const c of this.early.splice(0)) await this.pc.addIceCandidate(c); }
     else if (m.c && this.pc && m.id === this.id) { if (this.pc.remoteDescription) await this.pc.addIceCandidate(m.c); else this.early.push(m.c); }
   }
+  // volume de la voix reçue, de 0 à 1 : lu dans les paquets, sans toucher au son
+  niveau() { if (!this.foe || !this.pc) return 0; try { const r = this.pc.getReceivers()[0], q = r && r.getSynchronizationSources ? r.getSynchronizationSources()[0] : null; return q && performance.timeOrigin + performance.now() - q.timestamp < 600 || q && performance.now() - q.timestamp < 600 ? q.audioLevel || 0 : 0; } catch (e) { return 0; } }
   setHear(v) { this.hear = v; if (this.audio) this.audio.muted = !v; }
   cut() { if (this.pc) this.pc.close(); this.pc = null; this.queue = null; if (this.audio) this.audio.srcObject = null; this.foe = false; }
   back() { if (this.stream) { this.attach(); this.net.tell({ k: 'mic', v: this.mic }); } }

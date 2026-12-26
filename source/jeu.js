@@ -35,7 +35,7 @@ const regles = () => Object.fromEntries(REGLES.map(k => [k, cfg[k]]));
 const partie = { mode: 'demo', etat: 'idle', P: [], s: [0, 0], n: 0, un: 0, manche: 1, camp: 0, r: regles(), phase: '', t: 0, compte: null, vu: 0 };
 const F = () => FORMATS[partie.r.format], cire = () => GLISSE[partie.r.glisse];
 const equipe = i => i % 2 ? 1 - partie.un : partie.un, mien = i => partie.mode === 'serie' || equipe(i) === partie.camp;
-const net = new Net(() => etat()), voix = new Voice(net);
+const net = new Net(() => etat()), voix = new Voice(net), nomAmi = min => (net.autre && net.autre.nom) || (min ? 'ton ami' : 'Ton ami'), habit = () => { }; net.autre = null;
 const carnet = { manches: [0, 0], table: '', sus: [0, 0], tombes: [0, 0], belle: [0, 0] };
 
 /* ---------- réglages ---------- */
@@ -53,7 +53,7 @@ const reglesOk = r => { const o = {}; for (const k of REGLES) { const q = OPTION
 /* ---------- messages ---------- */
 const say = (t, sub = '', d = 2.2, c = COL.mint) => { msg = { t, sub, until: performance.now() + d * 1000, c }; boardDirty = true; $('annonce').textContent = t; if (sub) { const e = document.createElement('small'); e.textContent = sub; $('annonce').append(e); } $('annonce').style.color = c; $('annonce').classList.add('on'); clearTimeout(say.h); say.h = setTimeout(() => $('annonce').classList.remove('on'), d * 1000); };
 const taire = () => { msg = null; $('annonce').classList.remove('on'); boardDirty = true; };
-const nomDe = k => OPTIONS[1].v.find(v => v[0] === k)[1], who = () => net.on ? 'Ami' : nomDe(cfg.style);
+const nomDe = k => OPTIONS[1].v.find(v => v[0] === k)[1], who = () => net.on ? (net.autre && net.autre.nom) || 'Ami' : nomDe(cfg.style);
 const REPLIQUES = {
   neutre: { beau: ['Pas mal, non ?', 'Celui-là est bon'], chasse: ['Pardon', 'Je fais de la place'], rate: ['Ça glisse trop', 'Un peu fort'], subit: ['Ah, bien joué', 'Tu m’as eu'], gagne: ['Une autre ?'], perd: ['Belle partie, je t’offre un café'] },
   gege: { beau: ['Et voilà !', 'Bim'], chasse: ['Du balai !', 'Allez, dehors', 'Paf, dans la rigole'], rate: ['Pas grave, on y va'], subit: ['Ah ouais ? Attends voir'], gagne: ['Qui ne tente rien…'], perd: ['J’ai tout donné'] },
@@ -220,7 +220,7 @@ let choix = null;
 function demander(titre, sous, liste) { choix = { titre, sous, liste }; $('c-titre').textContent = titre; $('c-sous').textContent = sous; $('c-sous').hidden = !sous; $('c-liste').replaceChildren(...liste.map(([l, f], i) => { const b = document.createElement('button'); b.type = 'button'; b.id = 'choix-' + i; b.textContent = l; b.onclick = () => repondreChoix(f); return b; })); $('choix').hidden = false; document.body.classList.add('question'); if (xrOn) showPanel('choix'); drawDom(); }
 function fermerChoix() { if (!choix) return; choix = null; $('choix').hidden = true; document.body.classList.remove('question'); if (panel.kind === 'choix') hidePanel(); }
 function repondreChoix(f) { fermerChoix(); f(); }
-function abandonner() { if (partie.etat !== 'jeu' || partie.mode === 'serie') return; demander('Abandonner ?', net.on ? 'Ton ami gagne la partie.' : who() + ' gagne la partie.', [['Oui, j’abandonne', () => { if (state === 'menu') { state = 'jeu'; hidePanel(); } if (net.on) net.tell({ k: 'abandon' }); vider(); finir(1 - partie.camp); }], ['Non', () => { if (state === 'menu') { drawDom(); if (xrOn) showPanel('menu'); } }]]); }
+function abandonner() { if (partie.etat !== 'jeu' || partie.mode === 'serie') return; demander('Abandonner ?', net.on ? nomAmi() + ' gagne la partie.' : who() + ' gagne la partie.', [['Oui, j’abandonne', () => { if (state === 'menu') { state = 'jeu'; hidePanel(); } if (net.on) net.tell({ k: 'abandon' }); vider(); finir(1 - partie.camp); }], ['Non', () => { if (state === 'menu') { drawDom(); if (xrOn) showPanel('menu'); } }]]); }
 
 /* ============================================================
    TENIR ET LANCER
@@ -384,7 +384,7 @@ function drawMenu() {
   if (fini) { for (const [l, v] of bilan()) { text(g, l, Mg, y + 26, 34, 400, EMAIL.doux); text(g, v, P.pw - Mg, y + 26, 38, 600, EMAIL.creme, 'right'); g.fillStyle = EMAIL.filet; g.fillRect(Mg, y + 52, W, 1.5); y += 62; } y += 24; if (y < go - 90 && !(net.on && !net.host)) row(opt('format'), y); }
   else if (vif) { text(g, solo ? `Lancer ${Math.min(8, partie.n + 1)} sur 8` : `Manche ${partie.manche}, match en ${partie.r.points}`, Mg, y + 30, 42); y += 84; const L = [...(solo ? [] : [['Abandonner', abandonner]]), ['Règles du jeu', () => { page = 'regles'; dessiner(); }]], w = (W - 14 * (L.length - 1)) / L.length; L.forEach(([l, f], i) => button(P, Mg + i * (w + 14), y, w, 96, l, false, f)); y += 130; if (net.on) text(g, voix.err ? 'Micro refusé. Quitte l’AR pour l’autoriser.' : 'La partie reprend quand vous êtes là tous les deux.', Mg, y + 20, 34, 400, EMAIL.doux); }
   else if (!net.on) { const o = opt('style'), bw = (W - 14) / 2; o.v.forEach((v, i) => button(P, Mg + (i % 2) * (bw + 14), y + (i >> 1) * 124, bw, 110, v[1], cfg.style === v[0], () => setOpt('style', v[0]), false, v[2])); y += 262; for (const k of ['level', 'points', 'format']) { row(opt(k), y); y += 84; } }
-  else { if (net.host) for (const k of ['points', 'format']) { row(opt(k), y); y += 84; } text(g, voix.err ? 'Micro refusé. Quitte l’AR pour l’autoriser.' : net.host ? 'La partie démarre quand vous êtes prêts tous les deux.' : 'Ton ami règle la table. La partie démarre à deux.', Mg, y + 26, 34, 400, EMAIL.doux); }
+  else { if (net.host) for (const k of ['points', 'format']) { row(opt(k), y); y += 84; } text(g, voix.err ? 'Micro refusé. Quitte l’AR pour l’autoriser.' : net.host ? 'La partie démarre quand vous êtes prêts tous les deux.' : nomAmi() + ' règle la table. La partie démarre à deux.', Mg, y + 26, 34, 400, EMAIL.doux); }
   button(P, Mg, go, 290, 104, vif ? 'Reprendre' : net.on ? 'Je suis prêt' : fini ? (solo ? 'Encore' : 'Revanche') : 'Jouer', false, () => play(vif, vif || fini ? undefined : 'solo'), true); let x = Mg + 302;
   const small = [...(net.on ? [[voix.mic ? 'Micro ouvert' : 'Micro coupé', 210, () => voix.toggle()]] : fini ? [['Changer', 170, () => { vider(); partie.mode = 'solo'; partie.etat = 'idle'; over = null; partie.P = []; montrerTout(); drawMenu(); drawDom(); }]] : vif ? [['Recommencer', 210, () => play(false)]] : [['Record', 170, () => play(false, 'serie')]]), ['Réglages', 170, () => { page = 'reglages'; dessiner(); }], ['Déplacer', 170, () => { table.freeze(false); state = 'placement'; showPanel('placement'); }], ['Quitter', 0, () => xr.baseExperience.exitXRAsync()]];
   for (const [l, w, f] of small) { const ww = w || P.pw - Mg - x; button(P, x, go, ww, 104, l, false, f); x += ww + 12; } P.t.update();
@@ -486,7 +486,7 @@ function update(now) {
     else if (state === 'jeu') { if (hands.some(h => h.ok && h.bDown)) pause(); if (state === 'jeu' && !choix) for (const h of hands) if (h.ok && state === 'jeu') tenirAR(h, now); else if (prise && prise.par === h) poserIci(); }
     for (const h of hands) { const p = h.ok && !h.main && state === 'jeu' && !(prise && prise.par === h); h.point.isVisible = p; if (p) h.point.position.copyFrom(h.bout); }
   }
-  if (net.on) duo(); if (state === 'jeu' || state === 'accueil') { gants.update(dt); derouler(dt); } animer(dt); { const c = xrOn ? versPlateau(xr.baseExperience.camera.position, _o) : null; ami.update(net.on && net.peerReady && !!net.pose, net.pose, dt, xrOn, enMatch() && !mien(Math.min(7, partie.n)) && partie.phase !== 'compte', c); }
+  if (net.on) duo(); if (state === 'jeu' || state === 'accueil') { gants.update(dt); derouler(dt); } animer(dt); { const c = xrOn ? versPlateau(xr.baseExperience.camera.position, _o) : null; ami.update(net.on && net.peerReady && !!net.pose, net.pose, dt, xrOn, enMatch() && !mien(Math.min(7, partie.n)) && partie.phase !== 'compte', c); if (net.on) ami.habit.vivre(net.autre || Id.inconnu(), voix.niveau(), dt, xrOn); }
   // le palet à lancer appelle la main ; la ligne de visée part droit devant lui
   const moi = aMoi(), a = moi && partie.P[partie.n] ? actif() : null; appel.isVisible = !!a && !prise; if (appel.isVisible) { const s = 0.074 + 0.007 * Math.sin(now * 0.005), pres = hands.some(h => h.near && h.ok); appel.position.set(a.x, 0.003, a.z); appel.scaling.set(s, 0.03, s); mAnneau.alpha = pres ? 1 : 0.55 + 0.25 * Math.sin(now * 0.005); }
   if (a && prise && prise.mode === 'vise') majVise(); const cb = a && prise && prise.mode === 'vise' ? VISE.vue : null, montre = cb && cfg.aide > 0; table.visee.isVisible = !!a && !loin && (cb ? true : cfg.visee && !(prise && prise.mode === 'vise'));
@@ -520,10 +520,11 @@ function duo() {
   const q = net.pose && net.pose.t, w = q && P.etat === 'jeu' && P.phase === 'vise' && !mien(P.n) && q[0] === P.n ? actif() : null; if (w) { w.tenu = 'ami'; w.x += (num(q[1], -0.3, 0.3) - w.x) * 0.5; w.z += (num(q[2], -DEPART, 0) - w.z) * 0.5; w.y = 0; P.P[P.n].a = num(q[3], -1e5, 1e5); P.P[P.n].x = w.x; P.P[P.n].u = -w.z; } else for (const x of vis) if (x.tenu === 'ami') x.tenu = '';
 }
 function debut() { demarre = false; const un = debut.der === undefined ? 0 : 1 - debut.der; debut.der = un; net.tell({ k: 'debut', un, r: regles() }); nouvelle('duo', 0, un, regles()); lancerDuo(); }
-function lancerDuo() { fermerChoix(); if (state === 'menu') { state = 'jeu'; hidePanel(); } say(mien(0) ? 'À toi de lancer' : 'Ton ami commence', partie.camp ? 'tu as les bleus' : 'tu as les rouges', 2); snd.tick(true); drawDom(); }
+function lancerDuo() { fermerChoix(); if (state === 'menu') { state = 'jeu'; hidePanel(); } say(mien(0) ? 'À toi de lancer' : nomAmi() + ' commence', partie.camp ? 'tu as les bleus' : 'tu as les rouges', 2); snd.tick(true); drawDom(); }
 net.onMessage = m => {
   const P = partie;
   if (m.k === 'mic' || m.k === 'rtc') return voix.signal(m);
+  if (m.k === 'moi') { net.autre = Id.propre(m); habit(); drawDom(); boardDirty = true; if (panel.kind === 'menu') dessiner(); return; }
   if (m.k === 'tir') recevoirTir(m);
   else if (m.k === 'etat' && m.p) recoller(m.p);
   else if (m.k === 'debut' && !net.host) { const r = reglesOk(m.r); if (Object.keys(r).length !== REGLES.length) return; demarre = false; debut.der = m.un ? 1 : 0; nouvelle('duo', 1, m.un ? 1 : 0, r); lancerDuo(); }
@@ -537,10 +538,11 @@ function recoller(p) {
 }
 net.onEvent = (e, v) => {
   if (e === 'coupe') { voix.cut(); taire(); if (prise) poserIci(); if (state === 'jeu') say('Liaison coupée', 'on garde la table, ton ami revient', 600, COL.rose); drawDom(); if (panel.kind === 'menu') dessiner(); return; }
+  if (e === 'connecte' || e === 'retour') net.tell(Id.dire());
   if (e === 'connecte') { const q = net.garde; net.garde = null; if (q && q.mode === 'duo' && q.etat === 'jeu' && charger(q)) { if (q.manches) carnet.manches = q.manches; } else { vider(); partie.mode = 'duo'; partie.etat = 'idle'; partie.P = []; partie.s = [0, 0]; partie.camp = net.host ? 0 : 1; over = null; camper(); montrerTout(); carnet.manches = [0, 0]; debut.der = undefined; } carnet.table = 'duo' + net.code; if (state !== 'placement') state = 'menu'; vue = 'duo'; demarre = false; apply(); snd.tick(true); if (net.host) net.tell({ k: 'regles', r: regles() }); net.tell({ k: 'etat', p: etat() }); if (xrOn && state === 'menu') showPanel('menu'); }
   else if (e === 'retour') { taire(); if (state === 'jeu') say('Te revoilà', '', 1.4); voix.back(); net.tell({ k: 'etat', p: etat() }); }
   else if (e === 'parti') { voix.quit(); say('Ton ami est parti', '', 4, COL.rose); vue = 'duo'; vider(); if (xrOn) { partie.mode = 'solo'; partie.etat = 'idle'; partie.P = []; over = null; montrerTout(); state = 'menu'; showPanel('menu'); } else home(); }
-  else if (e === 'pret') { if (state === 'jeu') { if (v) { taire(); if (partie.etat === 'jeu' && partie.phase === 'vise') say(mien(partie.n) ? 'À toi' : 'C’est à lui', '', 1.4); } else if (partie.etat === 'jeu') say('Ton ami est en pause', 'on l’attend', 600, COL.rose); } if (panel.kind === 'menu') dessiner(); }
+  else if (e === 'pret') { if (state === 'jeu') { if (v) { taire(); if (partie.etat === 'jeu' && partie.phase === 'vise') say(mien(partie.n) ? 'À toi' : 'C’est à lui', '', 1.4); } else if (partie.etat === 'jeu') say(nomAmi() + ' est en pause', 'on l’attend', 600, COL.rose); } if (panel.kind === 'menu') dessiner(); }
   drawDom(); boardDirty = true;
 };
 net.onChange = () => drawDom(); voix.onChange = () => { drawDom(); if (panel.kind === 'menu') dessiner(); };
@@ -550,9 +552,10 @@ const resume = r => `Table de ${OPTIONS.find(o => o.k === 'format').v.find(v => 
 function duoDom() {
   const s = net.status, wait = s === 'attente', att = ['ouverture', 'attente', 'recherche'].includes(s); $('maj').hidden = !(net.old || nouvelleV); $('b-micro').hidden = $('micro').hidden = !net.on; $('b-micro').textContent = voix.err || (voix.mic ? 'Micro ouvert, couper' : 'Micro coupé, ouvrir'); for (const b of [$('b-micro'), $('micro')]) b.setAttribute('aria-pressed', voix.mic); $('micro').setAttribute('aria-label', voix.mic ? 'Couper le micro' : 'Ouvrir le micro');
   $('libre').hidden = $('venir').hidden = cadre || net.on || att; $('ticket').hidden = $('copier').hidden = net.on || !wait; $('lecode').textContent = net.code; $('places').hidden = !net.on || partie.etat === 'fini'; $('o-duo').innerHTML = net.on && net.host && partie.etat !== 'jeu' ? ['points', 'format'].map(k => segment(OPTIONS.find(o => o.k === k))).join('') : '';
-  if (net.on) { $('e-moi').textContent = 'Lance quand tu veux'; $('e-ami').textContent = net.cut ? 'Liaison coupée' : (net.peerReady ? 'Prêt, il t’attend' : 'S’installe') + (voix.foe ? ', micro ouvert' : ''); document.querySelector('.place.b').classList.toggle('ok', net.peerReady); }
+  if (net.on) { $('e-moi').textContent = 'Lance quand tu veux'; document.querySelector('.place.b b').textContent = nomAmi(); $('e-ami').textContent = net.cut ? 'Liaison coupée' : (net.peerReady ? 'Prêt, il t’attend' : 'S’installe') + (voix.foe ? ', micro ouvert' : ''); document.querySelector('.place.b').classList.toggle('ok', net.peerReady); }
   $('etatduo').textContent = cadre ? 'Le jeu à deux ne marche pas dans cet aperçu. Ouvre le jeu depuis son adresse en https.' : net.cut ? `On essaie de vous reconnecter. La table est gardée encore ${Math.max(0, Math.ceil((KEEP - performance.now() + net.cut) / 1000))} s.` : net.on ? (partie.etat !== 'jeu' && !net.host ? resume(cfg) : '') + 'La partie démarre quand vous êtes prêts tous les deux.' : s === 'ouverture' ? 'On prépare la table…' : wait ? net.note || 'Garde cette page ouverte. Dès qu’il arrive, tu pourras lancer la partie.' : s === 'recherche' ? `On cherche la table ${net.code}…` : s === 'erreur' ? net.err || $('etatduo').textContent : s === 'parti' ? 'Ton ami a quitté la table.' : '';
 }
+Id.champs($('identite'), () => { if (net.on) net.tell(Id.dire()); });
 $('b-micro').onclick = $('micro').onclick = () => { snd.init(); voix.toggle(); };
 $('maj').onclick = () => { const h = net.oldCode ? '#' + net.oldCode : location.hash; location.replace(location.pathname + '?v=' + (nouvelleV || Date.now()) + h); };
 if (!cadre && location.protocol === 'https:') fetch('version.json?' + Date.now(), { cache: 'no-store' }).then(q => q.json()).then(q => { if (+q.v > VERSION) { nouvelleV = +q.v; drawDom(); } }).catch(() => { });
