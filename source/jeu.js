@@ -514,7 +514,7 @@ function update(now) {
   carteT += dt; if (bouge && carteT > 0.12) boardDirty = true;
   if (xrOn) { board.m.isVisible = state === 'jeu' && !panel.m.isVisible; if (msg && now > msg.until) boardDirty = true; if (boardDirty && board.m.isVisible) { boardDirty = false; carteT = 0; drawBoard(); } }
   else { camera(dt); if (boardDirty && state !== 'accueil') { boardDirty = false; carteT = 0; const c = $('carte'), g = c.getContext('2d'); g.clearRect(0, 0, c.width, c.height); dessinerCarte(g, 0, 0, c.width, c.height); drawHud(); } }
-  if (snd.ctx) { const c = scene.activeCamera; snd.listener(c.globalPosition, c.getForwardRay(1).direction, V3.UpReadOnly); }
+  if (snd.ctx) { const c = scene.activeCamera; snd.fond(state === 'jeu' ? 0.12 : state === 'accueil' ? 0 : 0.06); snd.listener(c.globalPosition, c.getForwardRay(1).direction, V3.UpReadOnly); }
 }
 function drawHud() {
   if (typeof arOk === 'undefined') return; const P = partie, c = P.camp, seul = P.mode === 'serie', a = seul ? M.serie(P.P, F(), P.r.sus).pts : scoreVu(c), b = scoreVu(1 - c), moi = aMoi(), tour = P.etat === 'jeu' && P.n < 8 && !['compte', 'range'].includes(P.phase) ? (mien(P.n) ? 0 : 1) : -1, d = [a, b, restants(c), restants(1 - c), tour, who(), P.phase, moi, loin, net.on, P.der && P.der.v, seul, P.manche].join('|'); if (d === avantVu && !viseG) return; avantVu = d;

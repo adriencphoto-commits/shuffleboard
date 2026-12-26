@@ -15,3 +15,5 @@ Un shuffleboard de bistrot en taille réelle, posé chez toi en réalité augmen
 - `construire.py` : fabrique `index.html` et `version.json` à partir de `source/` (`python3 construire.py`)
 
 Polices Abril Fatface et Jost sous licence SIL OFL (textes dans `source/polices/`). Moteur 3D Babylon.js et liaison PeerJS chargés depuis jsDelivr.
+
+Sons du dossier `sons/` (choc et ambiance de bistrot) créés avec ElevenLabs (elevenlabs.io), offre gratuite, usage non commercial.
