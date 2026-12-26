@@ -68,6 +68,10 @@ fieldset button[aria-pressed=true]{background:var(--creme);color:#12281e;font-we
 </head>
 <body data-etat="accueil">
 <canvas id="vue" aria-label="Table de shuffleboard en 3D"></canvas>
+<style>#biblio{position:fixed;z-index:30;top:calc(12px + env(safe-area-inset-top));left:calc(12px + env(safe-area-inset-left));display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px 0 14px;box-sizing:border-box;border:1.5px solid rgba(243,234,214,.45);border-radius:10px;background:#14382a;color:#f3ead6;font:600 16px/1 Jost,system-ui,sans-serif;text-decoration:none;white-space:nowrap}#biblio:focus-visible{outline:3px solid #f3ead6;outline-offset:2px}@media (min-width:760px),(orientation:landscape){#biblio{left:auto;right:calc(16px + env(safe-area-inset-right))}}body.xr #biblio,body[data-etat]:not([data-etat=accueil]):not([data-etat=menu]) #biblio,body:has(#menu[hidden]) #biblio,#biblio[hidden]{display:none}</style>
+<a id="biblio" class="biblio" href="../ludaro/"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H5M11 5l-7 7 7 7"/></svg>Tous les jeux</a>
+<script>/* retour à la bibliothèque Ludaro ; une partie en pause se confirme */
+{ const a = document.getElementById('biblio'); a.hidden = !/\.github\.io$|^127\.0\.0\.1$|^localhost$/.test(location.hostname); a.onclick = e => { if (document.body.dataset.etat === 'menu' && !confirm('Quitter cette partie et revenir à tous les jeux ?')) e.preventDefault(); }; }</script>
 <main id="menu">
   <header id="tete"><button id="arriere" type="button" aria-label="Retour">←</button><h1 id="titre">Shuffleboard</h1><p id="sous"></p></header>
   <section data-v="accueil"><button id="v-reprise" type="button" class="fort" hidden>Reprendre la partie</button><button id="v-solo" class="fort" type="button">Jouer seul</button><button id="v-duo" type="button">Jouer à deux</button><button id="v-serie" type="button">Battre ton record</button></section>
