@@ -373,7 +373,7 @@ function buildTable(scene) {
   const B = BABYLON, MB = B.MeshBuilder, C3 = B.Color3, root = new B.TransformNode('shuffleboard', scene), top = new B.TransformNode('plateau', scene); top.parent = root; top.position.y = H_TABLE;
   const pbr = (n, col, metal, rough, tex) => { const m = new B.PBRMaterial(n, scene); m.albedoColor = C3.FromHexString(col).toLinearSpace(); m.metallic = metal; m.roughness = rough; if (tex) m.albedoTexture = tex; m.maxSimultaneousLights = 2; return m; };
   const poser = (m, mat, par, x = 0, y = 0, z = 0) => { m.material = mat; m.parent = par; m.position.set(x, y, z); m.isPickable = false; return m; };
-  const uni = m => { m.setVerticesData('color', new Array(m.getTotalVertices() * 4).fill(1)); return m; }, fondre = L => { L.forEach(uni); const m = B.Mesh.MergeMeshes(L, true, true); m.isPickable = false; return m; };
+  const uni = m => { m.setVerticesData('color', new Array(m.getTotalVertices() * 4).fill(1)); return m; }, fondrePatine = L => { L.forEach(m => m.isVerticesDataPresent('color') || uni(m)); const m = B.Mesh.MergeMeshes(L, true, true); m.isPickable = false; return m; }, fondre = L => { L.forEach(uni); const m = B.Mesh.MergeMeshes(L, true, true); m.isPickable = false; return m; };
   // bois : érable lamellé pour la planche, acajou pour le meuble
   const acajou = veines(512, 512, [58, 22, 12], [128, 58, 32], { onde: 1.4, cernes: 11, force: 1, pores: 1 }), erable = veines(512, 512, [206, 160, 100], [240, 204, 148], { onde: 1.0, cernes: 7, force: 0.7, pores: 0.35 });
   const mAcajou = pbr('acajou', '#ffffff', 0, 0.26, texBois(scene, 'acajou', acajou));
@@ -420,13 +420,13 @@ function buildTable(scene) {
       for (const s of [-1, 1]) for (const q of [-1, 1]) { const c = plaque(scene, 'coin', 0.052, 0.052, 0.009, [[[0.004, bas + 0.002], [0, bas + 0.006], [0, REBORD + 0.0012], [0.003, REBORD + 0.0035]]]); c.position.set(s * (we / 2 - 0.0245), 0, zc + q * (le / 2 - 0.0245)); J.push(c); } poser(fondre(J), mLaiton, corps); }
     // marquage
     const jet = m => { m.jetable = true; return m; }, lb = F.ligne + 0.02, bout = poser(MB.CreateGround('bout', { width: W - 0.004, height: lb }, scene), jet(marquage('mBout', W - 0.004, lb, (g, w, l) => dessineBout(g, w, l, F))), corps, 0, 0.0003, -L + lb / 2), dep = poser(MB.CreateGround('depart', { width: W - 0.004, height: 0.70 }, scene), jet(marquage('mDepart', W - 0.004, 0.70, dessineDepart)), corps, 0, 0.0003, -0.70 / 2); bout.receiveShadows = dep.receiveShadows = true;
-    // piètements de fonte : deux colonnes et leurs pieds galbés
-    { const n = L > 5 ? 4 : L > 3 ? 3 : 2, fz = [], G = []; for (let i = 0; i < n; i++) fz.push(-L * (0.14 + 0.72 * i / (n - 1)));
-      for (const z of fz) { for (const s of [-1, 1]) {
-          const c = tourner(scene, 'colonne', [[[22, 60], [30, 80], [34, 107], [24, 143], [17, 175]], [[25, 177], [27, 183], [25, 189]], [[16, 191], [15, 255], [18, 345], [20, 395]], [[29, 397], [32, 405], [29, 413]], [[21, 415], [23, 450], [40, 500], [62, 545]], [[62, 545], [64, 556], [60, 566]]], { tour: 22, patine: 0 }); c.position.set(s * 0.15, -H_TABLE, z); G.push(c);
-          G.push(tige(scene, 'pied', [[s * 0.15, -H_TABLE + 0.095, z, 0.021, 0.8], [s * 0.205, -H_TABLE + 0.112, z, 0.020, 0.75], [s * 0.262, -H_TABLE + 0.085, z, 0.018, 0.75], [s * 0.300, -H_TABLE + 0.040, z, 0.016, 0.8], [s * 0.345, -H_TABLE + 0.022, z, 0.015, 0.8]], 12)); const p = tourner(scene, 'patin', [[[0, 0], [20, 0]], [[20, 0], [22, 5], [18, 13]], [[18, 13], [0, 14]]], { tour: 18, patine: 0 }); p.position.set(s * 0.345, -H_TABLE, z); G.push(p); }
-        G.push(tige(scene, 'entre', [[-0.15, -0.60, z, 0.010], [-0.07, -0.575, z, 0.011], [0, -0.60, z, 0.013], [0.07, -0.575, z, 0.011], [0.15, -0.60, z, 0.010]])); const b = MB.CreateBox('traverse', { width: we - 0.10, height: 0.022, depth: 0.085 }, scene); b.position.set(0, bas - 0.010, z); G.push(b); }
-      poser(fondre(G), mFonte, corps); }
+    // pieds tournés en acajou, au ras du meuble, chaussés de laiton
+    { const n = L > 5 ? 4 : L > 3 ? 3 : 2, z0 = RIGOLE + CADRE - 0.062, z1 = -L - z0, bois = [], sabots = [];
+      for (let i = 0; i < n; i++) for (const s of [-1, 1]) {
+        const x = s * (we / 2 - 0.056), z = z0 + (z1 - z0) * i / (n - 1), b = plaque(scene, 'bloc', 0.094, 0.094, 0.007, [[[0.004, -0.312], [0, -0.308]], [[0, -0.308], [0, bas + 0.004]]], { uv: (x, y, z, nx, ny) => [y / 0.5, (x + z) / 0.5], dessous: true }); b.position.set(x, 0, z); bois.push(b);
+        const p = tourner(scene, 'pied', [[[25, 40], [27, 56], [34, 78], [36, 96], [28, 114]], [[32, 116], [34.5, 122], [32, 128]], [[26, 130], [28, 190], [34, 270], [42, 336], [44.5, 368], [37, 398], [29, 412]], [[35, 414], [38.5, 421], [35, 428]], [[31, 430], [37, 446], [45, 458], [46, 470]]], { tour: 32 }); p.position.set(x, -H_TABLE, z); bois.push(p);
+        const q = tourner(scene, 'sabot', [[[0, 0], [25, 0]], [[25, 0], [28, 3], [28.5, 30]], [[28.5, 30], [29.5, 35], [27, 41], [24, 42]]], { tour: 28, patine: 0 }); q.position.set(x, -H_TABLE, z); sabots.push(q); }
+      poser(fondrePatine(bois), mAcajou, corps); poser(fondre(sabots), mLaiton, corps); }
     const solT = texFrom(scene, 'ombreSol', 128, 512, (g, w, h) => { g.clearRect(0, 0, w, h); g.shadowColor = 'rgba(0,0,0,.62)'; g.shadowBlur = 30; g.shadowOffsetX = 1000; g.fillStyle = '#000'; g.fillRect(-1000 + 34, 34, w - 68, h - 68); }); { const m = soft('ombreSol', solT); m.jetable = true; m.albedoTexture = solT; poser(MB.CreateGround('ombreSol', { width: we + 0.5, height: le + 0.5 }, scene), m, corps, 0, -H_TABLE + 0.004, zc); }
     decorer(); fixes = meuble.getChildMeshes(false);
   }
@@ -469,7 +469,7 @@ function buildTable(scene) {
   const freeze = on => { root.computeWorldMatrix(true); top.computeWorldMatrix(true); for (const n of [meuble, corps]) n.computeWorldMatrix(true); for (const m of fixes) { if (on) { m.computeWorldMatrix(true); m.freezeWorldMatrix(); } else m.unfreezeWorldMatrix(); } };
   const quality = q => { sg.filteringQuality = q ? B.ShadowGenerator.QUALITY_LOW : B.ShadowGenerator.QUALITY_MEDIUM; sun.shadowEnabled = q < 2; };
   let fige = 0; const ombrer = bouge => { fige = bouge ? 4 : fige - 1; const v = fige > 0 ? 1 : 0, m = sg.getShadowMap(); if (m.refreshRate !== v) m.refreshRate = v; };
-  return { root, top, floor, sun, sg, palets, equiper, visee, cible, jetons, marquerJeton, construire, freeze, quality, ombrer, lum, pbr, mats: { mPorc, mNoir }, suspensions: on => { if (lampes.isEnabled(false) !== on) lampes.setEnabled(on); }, lettres: () => { for (const m of corps.getChildMeshes(false)) if (m.material && m.material.redessiner) m.material.redessiner(); pts.forEach(m => m.redessiner()); }, get F() { return F; } };
+  return { root, top, floor, sun, sg, palets, equiper, visee, cible, jetons, marquerJeton, construire, freeze, quality, ombrer, lum, pbr, mats: { mPorc, mNoir, mLaiton }, suspensions: on => { if (lampes.isEnabled(false) !== on) lampes.setEnabled(on); }, lettres: () => { for (const m of corps.getChildMeshes(false)) if (m.material && m.material.redessiner) m.material.redessiner(); pts.forEach(m => m.redessiner()); }, get F() { return F; } };
 }
 
 /* ============================================================
@@ -593,6 +593,61 @@ class Ami {
 const num = (v, a, b) => Number.isFinite(v) ? clamp(v, a, b) : 0;
 
 /* ============================================================
+   TES MAINS : sans manette, le casque suit tes articulations et
+   deux gants blancs les reproduisent, doigt par doigt.
+   Brique commune à reprendre dans les autres jeux Ludaro. Elle a
+   besoin de sculpter, capsule, sUnion et maille (decor.js).
+   La main au repos est décrite à gauche, en millimètres depuis le
+   poignet : x vers le pouce, y vers le dos de la main, -z vers les
+   doigts. La droite est son miroir.
+   ============================================================ */
+class MesMains {
+  constructor(scene, coton, manche, laiton) { this.scene = scene; this.mat = { coton, manche, laiton }; this.mains = null; }
+  // noms WebXR des articulations qui portent la peau, dans l'ordre des os
+  static CHAINES = [
+    ['thumb', ['metacarpal', 'phalanx-proximal', 'phalanx-distal', 'tip'], [[28, -15, -33], [51, -26, -57], [73, -33, -82], [88, -40, -102]], [16, 13.2, 11.2, 9.6], [0.80, 0.32, 0.50]],
+    ['index-finger', ['metacarpal', 'phalanx-proximal', 'phalanx-intermediate', 'phalanx-distal', 'tip'], [[20, -9, -36], [24, -7, -96], [30, -9, -133], [33, -15, -157], [35, -22, -178]], [13, 11.4, 9.6, 8.7, 7.7], [0, 1, 0]],
+    ['middle-finger', ['metacarpal', 'phalanx-proximal', 'phalanx-intermediate', 'phalanx-distal', 'tip'], [[4, -7, -34], [2, -4, -97], [-2, -4, -139], [-6, -11, -165], [-9, -18, -188]], [13, 11.8, 9.7, 8.8, 7.8], [-0.06, 1, 0]],
+    ['ring-finger', ['metacarpal', 'phalanx-proximal', 'phalanx-intermediate', 'phalanx-distal', 'tip'], [[-14, -7, -35], [-17, -6, -90], [-26, -4, -127], [-31, -9, -152], [-34, -15, -176]], [12.6, 11.2, 9.1, 8.4, 7.4], [-0.16, 1, 0]],
+    ['pinky-finger', ['metacarpal', 'phalanx-proximal', 'phalanx-intermediate', 'phalanx-distal', 'tip'], [[-23, -9, -34], [-35, -12, -78], [-47, -11, -106], [-54, -16, -125], [-60, -21, -144]], [12, 10.2, 8.2, 7.6, 6.7], [-0.34, 1, 0]]];
+  static OS = ['wrist', ...MesMains.CHAINES.flatMap(c => c[1].slice(0, -1).map(n => c[0] + '-' + n))];
+  creer() {
+    const B = BABYLON, C = MesMains.CHAINES.map(([nom, , P, R, haut]) => ({ nom, haut, P: P.map(p => p.map(v => v / 1000)), R: R.map(r => r / 1000) })), paume = C.slice(1);
+    const chair = (x, y, z) => { let d = capsule(x, y, z, [0, -0.004, 0.022], [0, -0.006, -0.030], 0.0235, 0.023); for (const c of paume) d = sUnion(d, capsule(x, y, z, c.P[0], c.P[1], c.R[0], c.R[1]), 0.016); return d; };
+    const doigt = (c, x, y, z) => { let d = 1; for (let k = c === C[0] ? 0 : 1; k + 1 < c.P.length; k++) d = sUnion(d, capsule(x, y, z, c.P[k], c.P[k + 1], c.R[k], c.R[k + 1]), 0.003); return d; };
+    const f = (x, y, z) => { const p = chair(x, y, z); let d = sUnion(p, doigt(C[0], x, y, z), 0.020); for (const c of paume) d = Math.min(d, sUnion(p, doigt(c, x, y, z), 0.008)); // trois nervures cousues sur le dos du gant
+      for (const c of paume.slice(0, 3)) { const t = clamp((z - c.P[1][2]) / (c.P[0][2] - c.P[1][2]), 0, 1), m = c.P[1][0] + (c.P[0][0] - c.P[1][0]) * t; d += 0.0012 * Math.exp(-(((x - m) / 0.0017) ** 2)) * lisse(-0.004, 0.002, y) * lisse(-0.100, -0.088, z) * lisse(-0.030, -0.046, z); } return Math.max(d, z - 0.012); };
+    const g = sculpter(this.scene, 'ma-main', f, [-0.074, -0.056, -0.202], [0.104, 0.026, 0.018], 0.0034, { creux: 0.006 }), pos = g.getVerticesData('position'), nor = g.getVerticesData('normal'), uv = g.getVerticesData('uv'), col = g.getVerticesData('color'), ind = Array.from(g.getIndices()), n = pos.length / 3;
+    // chaque point suit les os les plus proches de son doigt ; dans la paume, tous les métacarpes se partagent la peau
+    const os = [{ a: [0, -0.004, 0.02], b: [0, -0.006, -0.028], r: 0.0235, c: -1, k: 0 }]; C.forEach((c, i) => { for (let k = 0; k + 1 < c.P.length; k++) os.push({ a: c.P[k], b: c.P[k + 1], r: c.R[k], c: i, k }); }); const mi = [], mp = [];
+    for (let i = 0; i < n; i++) {
+      const x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2], D = os.map(o => capsule(x, y, z, o.a, o.b, o.r, o.r)); let m = 0; D.forEach((d, k) => { if (d < D[m]) m = k; }); const q = os[m], creux = q.c < 0 || (q.k === 0 && q.c > 0);
+      const L = D.map((d, k) => [k, os[k].c === q.c || (creux && (os[k].k === 0 || os[k].c < 0)) || (os[k].c < 0 && q.k === 0) ? Math.exp(-(d - D[m]) / 0.0036) : 0]).sort((a, b) => b[1] - a[1]).slice(0, 4), S = L.reduce((a, l) => a + l[1], 0); for (const [k, p] of L) { mi.push(k); mp.push(p / S); }
+    }
+    this.mains = [1, -1].map((s, cote) => { // gauche, puis droite en miroir
+      const P = s > 0 ? pos : pos.map((v, i) => i % 3 ? v : -v), N = s > 0 ? nor : nor.map((v, i) => i % 3 ? v : -v), m = cote ? maille(this.scene, 'main-droite', P, ind.slice(), N, uv, col) : g; m.name = cote ? 'main-droite' : 'main-gauche'; m.material = this.mat.coton; m.isPickable = false; m.alwaysSelectAsActiveMesh = true; m.setVerticesData('matricesIndices', mi); m.setVerticesData('matricesWeights', mp); m.numBoneInfluencers = 4;
+      const sk = new B.Skeleton(m.name, m.name, this.scene), v = a => new B.Vector3(a[0] * s, a[1], a[2]), bones = [], poseOs = (nom, a, b, haut) => { const z = a.subtract(b).normalize(), x = B.Vector3.Cross(haut, z).normalize(), y = B.Vector3.Cross(z, x), M = B.Matrix.FromValues(x.x, x.y, x.z, 0, y.x, y.y, y.z, 0, z.x, z.y, z.z, 0, a.x, a.y, a.z, 1); bones.push(new B.Bone(nom, sk, null, M, M.clone())); };
+      poseOs('wrist', v([0, 0, 0]), v([0, 0, -1]), B.Vector3.Up()); for (const c of C) for (let k = 0; k + 1 < c.P.length; k++) poseOs(c.nom + k, v(c.P[k]), v(c.P[k + 1]), v(c.haut)); m.skeleton = sk;
+      const bras = new B.TransformNode('bras' + cote, this.scene); bras.rotationQuaternion = new B.Quaternion(); const pose = (q, mt, y, z, h) => { q.material = mt; q.parent = bras; q.rotation.x = Math.PI / 2; q.position.set(0, y, z); q.scaling.z = h; q.isPickable = false; };
+      pose(B.MeshBuilder.CreateTorus('ourlet', { diameter: 0.0465, thickness: 0.0065, tessellation: 30 }, this.scene), this.mat.coton, -0.0045, 0.012, 1); pose(tourner(this.scene, 'poignet', [[[0, 0], [27, 0]], [[27, 0], [29.5, 2], [30, 12], [30.5, 40], [32, 66]], [[32, 66], [31, 68], [0, 68]]], { tour: 28, patine: 0 }), this.mat.manche, -0.0045, 0.016, 0.88); pose(B.MeshBuilder.CreateSphere('bouton-manche', { diameter: 0.009, segments: 8 }, this.scene), this.mat.laiton, 0.0205, 0.034, 1);
+      const tout = [m, ...bras.getChildMeshes()]; tout.forEach(q => { q.isVisible = false; }); return { m, bones, bras, tout, on: false, M: new Float32Array(16 * MesMains.OS.length), ok: false, dec: new B.Vector3(), mat: new B.Matrix() };
+    });
+  }
+  // lit les articulations de la main pour cette image. Rend faux si le casque ne la voit pas.
+  lire(cote, frame, main, ref) {
+    if (!this.mains) this.creer(); const q = this.mains[cote], J = MesMains.OS.map(n => main.get(n)); if (J.some(j => !j)) return q.ok = false;
+    if (frame.fillPoses) { try { return q.ok = frame.fillPoses(J, ref, q.M); } catch (e) { } } for (let k = 0; k < J.length; k++) { const p = frame.getJointPose(J[k], ref); if (!p) return q.ok = false; q.M.set(p.transform.matrix, k * 16); } return q.ok = true;
+  }
+  // cible : décalage voulu, pour que les doigts restent posés sur ce que la main tient
+  montrer(cote, on, dt, cible) {
+    if (!this.mains) return; const q = this.mains[cote], v = on && q.ok; if (v !== q.on) { q.on = v; q.tout.forEach(m => { m.isVisible = v; }); if (!v) q.dec.setAll(0); } if (!v) return;
+    BABYLON.Vector3.LerpToRef(q.dec, cible || BABYLON.Vector3.ZeroReadOnly, 1 - Math.exp(-dt * (cible ? 26 : 12)), q.dec);
+    q.bones.forEach((b, k) => { const A = q.M, i = k * 16; BABYLON.Matrix.FromArrayToRef(A, i, q.mat); q.mat.setTranslationFromFloats(A[i + 12] + q.dec.x, A[i + 13] + q.dec.y, A[i + 14] + q.dec.z); if (!k) q.mat.decompose(undefined, q.bras.rotationQuaternion, q.bras.position); b.updateMatrix(q.mat, false, true); });
+  }
+  cacher() { if (this.mains) for (const c of [0, 1]) { this.mains[c].ok = false; this.montrer(c, false, 0); } }
+}
+
+/* ============================================================
    SONS : tout est synthétisé, placé là où ça se passe.
    ============================================================ */
 class Son {
@@ -636,7 +691,7 @@ class Son {
    refont la même glisse ; les gestes passent par un canal rapide.
    ============================================================ */
 const PEER_LIB = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js';
-const VERSION = +'202612271038' || 1, KEEP = 180000;
+const VERSION = +'202612271916' || 1, KEEP = 180000;
 const PREFIX = 'ludaro-shuffleboard-v1-', PK = 30;
 
 /* Trop de codes faux : on attend 5 minutes, puis 10, 20… une heure au plus. Le compte est commun aux jeux du site. */
@@ -1035,7 +1090,7 @@ const engine = new BABYLON.Engine(canvas, true, { alpha: true, stencil: false, a
 const scene = new BABYLON.Scene(engine), NUIT = new BABYLON.Color4(0.082, 0.071, 0.059, 1);
 scene.useRightHandedSystem = true; scene.clearColor = NUIT.clone(); scene.skipPointerMovePicking = true; makeEnv(scene);
 const cam = new BABYLON.TargetCamera('cam', new V3(1.2, 1.7, 1.6), scene); cam.minZ = 0.05; cam.maxZ = 30; cam.fov = 0.7;
-const table = buildTable(scene); table.construire(FORMATS[cfg.format]); const gants = new Gants(scene, table), ami = new Ami(scene, table, gants), snd = new Son();
+const table = buildTable(scene); table.construire(FORMATS[cfg.format]); const gants = new Gants(scene, table), ami = new Ami(scene, table, gants), mesMains = new MesMains(scene, table.pbr('coton-moi', '#f3f1ec', 0, 0.82), table.pbr('manche-moi', '#b3262e', 0, 0.85), table.mats.mLaiton), snd = new Son();
 
 let state = 'accueil', xrOn = false, msg = null, over = null, boardDirty = true, xr = null; // over : 0 gagné, 1 perdu
 const regles = () => Object.fromEntries(REGLES.map(k => [k, cfg[k]]));
@@ -1131,7 +1186,7 @@ const motFin = () => over === null ? '' : Verdict.r ? Verdict.r.mot : ['Gagné !
 function nouvelle(mode, camp, un, r) { Verdict.raz();
   vider(); const P = partie; P.etat = 'idle'; regler(r); Object.assign(P, { mode, camp, un, s: [0, 0], manche: 1, etat: 'jeu', compte: null, der: null }); over = null; carnet.sus = [0, 0]; carnet.tombes = [0, 0]; carnet.belle = [0, 0]; $('jeu').classList.toggle('seul', mode === 'serie'); camper(); nouvelleManche();
 }
-const camper = () => { document.body.classList.toggle('bleu', !!partie.camp); gants.manche.albedoColor = ami.col.albedoColor = BABYLON.Color3.FromHexString(EQUIPE[1 - partie.camp].hex).toLinearSpace(); };
+const camper = () => { document.body.classList.toggle('bleu', !!partie.camp); mesMains.mat.manche.albedoColor = BABYLON.Color3.FromHexString(EQUIPE[partie.camp].hex).toLinearSpace(); gants.manche.albedoColor = ami.col.albedoColor = BABYLON.Color3.FromHexString(EQUIPE[1 - partie.camp].hex).toLinearSpace(); };
 function nouvelleManche() {
   const P = partie; P.n = 0; P.compte = null; P.P = Array.from({ length: 8 }, (_, i) => M.palet(equipe(i))); table.jetons.forEach(j => { j.isVisible = false; });
   // chaque palet déjà sur la table regagne la réserve de son camp
@@ -1310,7 +1365,7 @@ function readPads(frame, ref) {
     if (src.handedness === 'none') continue; const h = hands[src.handedness === 'left' ? 0 : 1], sq0 = h.sq, tr0 = h.tr; h.src = src; h.main = !!src.hand; h.ax = h.ay = 0; h.aDown = h.bDown = false;
     const a = frame.getPose(src.targetRaySpace, ref); if (a) { const p = a.transform.position, m = a.transform.matrix, o = a.transform.orientation; h.ro.set(p.x, p.y, p.z); h.rd.set(-m[8], -m[9], -m[10]); h.rq.set(o.x, o.y, o.z, o.w); }
     if (h.main) { // mains nues : pincer pour prendre
-      const p = doigt(frame, src, 'thumb-tip', ref), i = doigt(frame, src, 'index-finger-tip', ref); if (!p || !i) continue; const d = Math.hypot(p.x - i.x, p.y - i.y, p.z - i.z); h.bout.set((p.x + i.x) / 2, (p.y + i.y) / 2, (p.z + i.z) / 2); h.p.copyFrom(h.bout); h.sq = h.tr = sq0 ? d < 0.034 : d < 0.020; h.ok = true; h.ray0 = !!a;
+      const p = doigt(frame, src, 'thumb-tip', ref), i = doigt(frame, src, 'index-finger-tip', ref); if (!p || !i) continue; const d = Math.hypot(p.x - i.x, p.y - i.y, p.z - i.z); h.bout.set((p.x + i.x) / 2, (p.y + i.y) / 2, (p.z + i.z) / 2); h.p.copyFrom(h.bout); h.sq = h.tr = sq0 ? d < 0.034 : d < 0.020; h.ok = true; h.ray0 = !!a; mesMains.lire(+(h.side === 'right'), frame, src.hand, ref);
     } else {
       const g = src.gripSpace && frame.getPose(src.gripSpace, ref); if (!g || !a) continue; const p = g.transform.position; h.p.set(p.x, p.y, p.z); h.bout.copyFrom(h.ro).addInPlaceFromFloats(h.rd.x * 0.035, h.rd.y * 0.035, h.rd.z * 0.035); h.ok = h.ray0 = true;
       const b = src.gamepad ? src.gamepad.buttons : [], val = i => b[i] ? b[i].value || +b[i].pressed : 0, dn = i => !!(b[i] && b[i].pressed), v = Math.max(val(1), val(0)); h.sq = sq0 ? v > 0.45 : v > 0.55; h.tr = val(0) > 0.5; h.aDown = dn(4) && !h.b4; h.b4 = dn(4); h.bDown = dn(5) && !h.b5; h.b5 = dn(5); const x = src.gamepad ? src.gamepad.axes : []; h.ax = Math.abs(x[2] || 0) > 0.15 ? x[2] : 0; h.ay = Math.abs(x[3] || 0) > 0.15 ? x[3] : 0;
@@ -1483,7 +1538,7 @@ function vueSuivi(u, k = 1) { const f = F(), asp = innerWidth / innerHeight, m =
 let orbite = 0;
 function camera(dt) {
   const P = partie, port = innerWidth < innerHeight; let v, k = 1 - Math.exp(-dt * 4);
-  if (state === 'accueil') { orbite += dt; const s = Math.sin(orbite * 0.13) * 0.16, L = F().L; v = port ? { p: new V3(0.95 + s, H_TABLE + 1.02, 1.15), c: new V3(-0.10, H_TABLE - 0.62, -0.95), f: 0.86 } : { p: new V3(1.20 + s, H_TABLE + 0.72, 0.62), c: new V3(-0.62, H_TABLE - 0.10, -1.25), f: 0.72 }; }
+  if (state === 'accueil') { orbite += dt; const s = Math.sin(orbite * 0.13) * 0.16, L = F().L; v = port ? { p: new V3(1.75 + s, H_TABLE + 0.78, 1.75), c: new V3(-0.02, H_TABLE - 1.22, -0.72), f: 0.92 } : { p: new V3(1.95 + s, H_TABLE + 0.74, 0.95), c: new V3(-0.72, H_TABLE - 0.24, -1.05), f: 0.72 }; }
   else if (state === 'jeu' && film.suivi !== null && ['glisse', 'attend', 'compte'].includes(P.phase)) { const q = vis[film.suivi]; let u = -q.z; if (P.phase !== 'glisse' || film.bout) u = Math.max(u, film.bout ? F().L : 0); else if (P.P[film.suivi].etat === TOMBE) { const m = vis.filter((w, i) => P.P[i].etat === TABLE && (P.P[i].vu || P.P[i].vx)); if (m.length) u = -m[0].z; } v = vueSuivi(u, P.phase === 'glisse' ? clamp(1 - (F().L - u - 0.25) / 0.9, 0, 1) : 1); k = 1 - Math.exp(-dt * (P.phase === 'glisse' ? 4.5 : 4)); }
   else if (state === 'jeu' && loin) v = vueSuivi(F().L); else v = vueLancer();
   table.suspensions(state === 'accueil');
@@ -1511,6 +1566,7 @@ function update(now) {
     if (state === 'placement' && !casque.ouvert) { place(dt); if (hands.some(h => h.ok && h.aDown)) placed(); }
     else if (state === 'jeu') { if (hands.some(h => h.ok && h.bDown)) pause(); if (state === 'jeu' && !choix) for (const h of hands) if (h.ok && state === 'jeu') tenirAR(h, now); else if (prise && prise.par === h) poserIci(); }
     for (const h of hands) { const p = h.ok && !h.main && state === 'jeu' && !(prise && prise.par === h); h.point.isVisible = p; if (p) h.point.position.copyFrom(h.bout); }
+    hands.forEach((h, i) => { let c = null; if (prise && prise.par === h) { const v = actif(); V3.TransformCoordinatesToRef(_v.set(v.x, H - 0.003, v.z), table.top.getWorldMatrix(), _o); c = _o.subtractInPlace(h.bout); } mesMains.montrer(i, h.ok && h.main, dt, c); }); // les doigts restent sur le palet
   }
   if (net.on) duo(); if (state === 'jeu' || state === 'accueil') { gants.update(dt); derouler(dt); } animer(dt); { const c = xrOn ? versPlateau(xr.baseExperience.camera.position, _o) : null; ami.update(net.on && net.peerReady && !!net.pose, net.pose, dt, xrOn, enMatch() && !mien(Math.min(7, partie.n)) && partie.phase !== 'compte', c); if (net.on) ami.habit.vivre(net.autre || Id.inconnu(), voix.niveau(), dt, xrOn); }
   // le palet à lancer appelle la main ; la ligne de visée part droit devant lui
@@ -1603,7 +1659,7 @@ async function enterAR() {
           xrOn = true; document.body.classList.add('xr'); scene.clearColor = new BABYLON.Color4(0, 0, 0, 0); if (prise) poserIci(); flat.id = null; snd.glisse(null, 0); if (partie.mode === 'demo') { vider(); partie.mode = 'solo'; partie.etat = 'idle'; partie.P = []; montrerTout(); } state = 'placement'; apply(); placerArdoise(); table.freeze(false); table.root.setEnabled(false); table.floor.setEnabled(false); needPlace = 3; lastT = performance.now(); boardDirty = true;
           const ses = xr.baseExperience.sessionManager.session, fr = ses.supportedFrameRates; if (fr && ses.updateTargetFrameRate) { const l = Array.from(fr); perf.hz = l.includes(90) ? 90 : l.includes(72) ? 72 : Math.max(...l); ses.updateTargetFrameRate(perf.hz).catch(() => { perf.hz = 72; }); } startQuality();
         } else if (s === BABYLON.WebXRState.NOT_IN_XR && xrOn) {
-          xrOn = false; casque.ranger(); attente = null; startQuality(); document.body.classList.remove('xr'); scene.clearColor = NUIT.clone(); scene.activeCamera = cam; board.m.isVisible = false; for (const h of hands) { h.point.isVisible = h.ray.isVisible = false; } if (prise) poserIci(); table.root.setEnabled(true); table.floor.setEnabled(true); table.freeze(false); table.root.position.setAll(0); table.root.rotation.y = 0; table.freeze(true); lastT = performance.now(); hidePanel(); boardDirty = true; if (choix) $('choix').hidden = false;
+          xrOn = false; casque.ranger(); attente = null; startQuality(); document.body.classList.remove('xr'); scene.clearColor = NUIT.clone(); scene.activeCamera = cam; board.m.isVisible = false; for (const h of hands) { h.point.isVisible = h.ray.isVisible = false; } mesMains.cacher(); if (prise) poserIci(); table.root.setEnabled(true); table.floor.setEnabled(true); table.freeze(false); table.root.position.setAll(0); table.root.rotation.y = 0; table.freeze(true); lastT = performance.now(); hidePanel(); boardDirty = true; if (choix) $('choix').hidden = false;
           if (partie.etat === 'jeu' || net.on) { state = 'menu'; drawDom(); } else home();
         }
       });
@@ -1630,7 +1686,7 @@ $('arriere').onclick = () => { if (vue === 'reglages') vue = avant === 'reglages
 $('ar').onclick = enterAR; $('essai').onclick = () => play(state === 'menu' && partie.etat === 'jeu', state === 'menu' ? undefined : vue === 'serie' ? 'serie' : 'solo'); $('pause').onclick = pause; $('retour').onclick = () => { vue = 'accueil'; home(); }; $('changer').onclick = () => { vue = partie.mode === 'serie' ? 'serie' : 'solo'; home(); }; $('abandon').onclick = abandonner;
 addEventListener('keydown', e => { if (e.key === 'Escape') { if (!$('guide').hidden) guide(false); else if (loin) { loin = false; drawHud(); } else pause(); } });
 addEventListener('resize', () => { engine.resize(); vueC.k = ''; }); addEventListener('pagehide', () => { sauver(); });
-(async () => { let ok = false; try { ok = !!navigator.xr && await navigator.xr.isSessionSupported('immersive-ar'); } catch (e) { } arOk = ok; drawDom(); })();
+(async () => { let ok = false; try { ok = !!navigator.xr && await navigator.xr.isSessionSupported('immersive-ar'); } catch (e) { } arOk = ok; drawDom(); if (ok) setTimeout(() => { if (!mesMains.mains) mesMains.creer(); }, 900); })(); // les gants sont prêts avant d'entrer en AR
 montrerDemo(); placerArdoise(); drawDom(); table.freeze(true); startQuality(); engine.runRenderLoop(() => scene.render());
 if (document.fonts) Promise.all([document.fonts.load('40px "Abril Fatface"'), document.fonts.load('40px Jost'), document.fonts.load('600 40px Jost')]).then(() => { table.lettres(); boardDirty = true; });
 $('charge').remove();

@@ -105,7 +105,7 @@ function buildTable(scene) {
   const B = BABYLON, MB = B.MeshBuilder, C3 = B.Color3, root = new B.TransformNode('shuffleboard', scene), top = new B.TransformNode('plateau', scene); top.parent = root; top.position.y = H_TABLE;
   const pbr = (n, col, metal, rough, tex) => { const m = new B.PBRMaterial(n, scene); m.albedoColor = C3.FromHexString(col).toLinearSpace(); m.metallic = metal; m.roughness = rough; if (tex) m.albedoTexture = tex; m.maxSimultaneousLights = 2; return m; };
   const poser = (m, mat, par, x = 0, y = 0, z = 0) => { m.material = mat; m.parent = par; m.position.set(x, y, z); m.isPickable = false; return m; };
-  const uni = m => { m.setVerticesData('color', new Array(m.getTotalVertices() * 4).fill(1)); return m; }, fondre = L => { L.forEach(uni); const m = B.Mesh.MergeMeshes(L, true, true); m.isPickable = false; return m; };
+  const uni = m => { m.setVerticesData('color', new Array(m.getTotalVertices() * 4).fill(1)); return m; }, fondrePatine = L => { L.forEach(m => m.isVerticesDataPresent('color') || uni(m)); const m = B.Mesh.MergeMeshes(L, true, true); m.isPickable = false; return m; }, fondre = L => { L.forEach(uni); const m = B.Mesh.MergeMeshes(L, true, true); m.isPickable = false; return m; };
   // bois : érable lamellé pour la planche, acajou pour le meuble
   const acajou = veines(512, 512, [58, 22, 12], [128, 58, 32], { onde: 1.4, cernes: 11, force: 1, pores: 1 }), erable = veines(512, 512, [206, 160, 100], [240, 204, 148], { onde: 1.0, cernes: 7, force: 0.7, pores: 0.35 });
   const mAcajou = pbr('acajou', '#ffffff', 0, 0.26, texBois(scene, 'acajou', acajou));
@@ -152,13 +152,13 @@ function buildTable(scene) {
       for (const s of [-1, 1]) for (const q of [-1, 1]) { const c = plaque(scene, 'coin', 0.052, 0.052, 0.009, [[[0.004, bas + 0.002], [0, bas + 0.006], [0, REBORD + 0.0012], [0.003, REBORD + 0.0035]]]); c.position.set(s * (we / 2 - 0.0245), 0, zc + q * (le / 2 - 0.0245)); J.push(c); } poser(fondre(J), mLaiton, corps); }
     // marquage
     const jet = m => { m.jetable = true; return m; }, lb = F.ligne + 0.02, bout = poser(MB.CreateGround('bout', { width: W - 0.004, height: lb }, scene), jet(marquage('mBout', W - 0.004, lb, (g, w, l) => dessineBout(g, w, l, F))), corps, 0, 0.0003, -L + lb / 2), dep = poser(MB.CreateGround('depart', { width: W - 0.004, height: 0.70 }, scene), jet(marquage('mDepart', W - 0.004, 0.70, dessineDepart)), corps, 0, 0.0003, -0.70 / 2); bout.receiveShadows = dep.receiveShadows = true;
-    // piètements de fonte : deux colonnes et leurs pieds galbés
-    { const n = L > 5 ? 4 : L > 3 ? 3 : 2, fz = [], G = []; for (let i = 0; i < n; i++) fz.push(-L * (0.14 + 0.72 * i / (n - 1)));
-      for (const z of fz) { for (const s of [-1, 1]) {
-          const c = tourner(scene, 'colonne', [[[22, 60], [30, 80], [34, 107], [24, 143], [17, 175]], [[25, 177], [27, 183], [25, 189]], [[16, 191], [15, 255], [18, 345], [20, 395]], [[29, 397], [32, 405], [29, 413]], [[21, 415], [23, 450], [40, 500], [62, 545]], [[62, 545], [64, 556], [60, 566]]], { tour: 22, patine: 0 }); c.position.set(s * 0.15, -H_TABLE, z); G.push(c);
-          G.push(tige(scene, 'pied', [[s * 0.15, -H_TABLE + 0.095, z, 0.021, 0.8], [s * 0.205, -H_TABLE + 0.112, z, 0.020, 0.75], [s * 0.262, -H_TABLE + 0.085, z, 0.018, 0.75], [s * 0.300, -H_TABLE + 0.040, z, 0.016, 0.8], [s * 0.345, -H_TABLE + 0.022, z, 0.015, 0.8]], 12)); const p = tourner(scene, 'patin', [[[0, 0], [20, 0]], [[20, 0], [22, 5], [18, 13]], [[18, 13], [0, 14]]], { tour: 18, patine: 0 }); p.position.set(s * 0.345, -H_TABLE, z); G.push(p); }
-        G.push(tige(scene, 'entre', [[-0.15, -0.60, z, 0.010], [-0.07, -0.575, z, 0.011], [0, -0.60, z, 0.013], [0.07, -0.575, z, 0.011], [0.15, -0.60, z, 0.010]])); const b = MB.CreateBox('traverse', { width: we - 0.10, height: 0.022, depth: 0.085 }, scene); b.position.set(0, bas - 0.010, z); G.push(b); }
-      poser(fondre(G), mFonte, corps); }
+    // pieds tournés en acajou, au ras du meuble, chaussés de laiton
+    { const n = L > 5 ? 4 : L > 3 ? 3 : 2, z0 = RIGOLE + CADRE - 0.062, z1 = -L - z0, bois = [], sabots = [];
+      for (let i = 0; i < n; i++) for (const s of [-1, 1]) {
+        const x = s * (we / 2 - 0.056), z = z0 + (z1 - z0) * i / (n - 1), b = plaque(scene, 'bloc', 0.094, 0.094, 0.007, [[[0.004, -0.312], [0, -0.308]], [[0, -0.308], [0, bas + 0.004]]], { uv: (x, y, z, nx, ny) => [y / 0.5, (x + z) / 0.5], dessous: true }); b.position.set(x, 0, z); bois.push(b);
+        const p = tourner(scene, 'pied', [[[25, 40], [27, 56], [34, 78], [36, 96], [28, 114]], [[32, 116], [34.5, 122], [32, 128]], [[26, 130], [28, 190], [34, 270], [42, 336], [44.5, 368], [37, 398], [29, 412]], [[35, 414], [38.5, 421], [35, 428]], [[31, 430], [37, 446], [45, 458], [46, 470]]], { tour: 32 }); p.position.set(x, -H_TABLE, z); bois.push(p);
+        const q = tourner(scene, 'sabot', [[[0, 0], [25, 0]], [[25, 0], [28, 3], [28.5, 30]], [[28.5, 30], [29.5, 35], [27, 41], [24, 42]]], { tour: 28, patine: 0 }); q.position.set(x, -H_TABLE, z); sabots.push(q); }
+      poser(fondrePatine(bois), mAcajou, corps); poser(fondre(sabots), mLaiton, corps); }
     const solT = texFrom(scene, 'ombreSol', 128, 512, (g, w, h) => { g.clearRect(0, 0, w, h); g.shadowColor = 'rgba(0,0,0,.62)'; g.shadowBlur = 30; g.shadowOffsetX = 1000; g.fillStyle = '#000'; g.fillRect(-1000 + 34, 34, w - 68, h - 68); }); { const m = soft('ombreSol', solT); m.jetable = true; m.albedoTexture = solT; poser(MB.CreateGround('ombreSol', { width: we + 0.5, height: le + 0.5 }, scene), m, corps, 0, -H_TABLE + 0.004, zc); }
     decorer(); fixes = meuble.getChildMeshes(false);
   }
@@ -201,5 +201,5 @@ function buildTable(scene) {
   const freeze = on => { root.computeWorldMatrix(true); top.computeWorldMatrix(true); for (const n of [meuble, corps]) n.computeWorldMatrix(true); for (const m of fixes) { if (on) { m.computeWorldMatrix(true); m.freezeWorldMatrix(); } else m.unfreezeWorldMatrix(); } };
   const quality = q => { sg.filteringQuality = q ? B.ShadowGenerator.QUALITY_LOW : B.ShadowGenerator.QUALITY_MEDIUM; sun.shadowEnabled = q < 2; };
   let fige = 0; const ombrer = bouge => { fige = bouge ? 4 : fige - 1; const v = fige > 0 ? 1 : 0, m = sg.getShadowMap(); if (m.refreshRate !== v) m.refreshRate = v; };
-  return { root, top, floor, sun, sg, palets, equiper, visee, cible, jetons, marquerJeton, construire, freeze, quality, ombrer, lum, pbr, mats: { mPorc, mNoir }, suspensions: on => { if (lampes.isEnabled(false) !== on) lampes.setEnabled(on); }, lettres: () => { for (const m of corps.getChildMeshes(false)) if (m.material && m.material.redessiner) m.material.redessiner(); pts.forEach(m => m.redessiner()); }, get F() { return F; } };
+  return { root, top, floor, sun, sg, palets, equiper, visee, cible, jetons, marquerJeton, construire, freeze, quality, ombrer, lum, pbr, mats: { mPorc, mNoir, mLaiton }, suspensions: on => { if (lampes.isEnabled(false) !== on) lampes.setEnabled(on); }, lettres: () => { for (const m of corps.getChildMeshes(false)) if (m.material && m.material.redessiner) m.material.redessiner(); pts.forEach(m => m.redessiner()); }, get F() { return F; } };
 }

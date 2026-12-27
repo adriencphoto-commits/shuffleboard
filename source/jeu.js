@@ -27,7 +27,7 @@ const engine = new BABYLON.Engine(canvas, true, { alpha: true, stencil: false, a
 const scene = new BABYLON.Scene(engine), NUIT = new BABYLON.Color4(0.082, 0.071, 0.059, 1);
 scene.useRightHandedSystem = true; scene.clearColor = NUIT.clone(); scene.skipPointerMovePicking = true; makeEnv(scene);
 const cam = new BABYLON.TargetCamera('cam', new V3(1.2, 1.7, 1.6), scene); cam.minZ = 0.05; cam.maxZ = 30; cam.fov = 0.7;
-const table = buildTable(scene); table.construire(FORMATS[cfg.format]); const gants = new Gants(scene, table), ami = new Ami(scene, table, gants), snd = new Son();
+const table = buildTable(scene); table.construire(FORMATS[cfg.format]); const gants = new Gants(scene, table), ami = new Ami(scene, table, gants), mesMains = new MesMains(scene, table.pbr('coton-moi', '#f3f1ec', 0, 0.82), table.pbr('manche-moi', '#b3262e', 0, 0.85), table.mats.mLaiton), snd = new Son();
 
 let state = 'accueil', xrOn = false, msg = null, over = null, boardDirty = true, xr = null; // over : 0 gagné, 1 perdu
 const regles = () => Object.fromEntries(REGLES.map(k => [k, cfg[k]]));
@@ -123,7 +123,7 @@ const motFin = () => over === null ? '' : Verdict.r ? Verdict.r.mot : ['Gagné !
 function nouvelle(mode, camp, un, r) { Verdict.raz();
   vider(); const P = partie; P.etat = 'idle'; regler(r); Object.assign(P, { mode, camp, un, s: [0, 0], manche: 1, etat: 'jeu', compte: null, der: null }); over = null; carnet.sus = [0, 0]; carnet.tombes = [0, 0]; carnet.belle = [0, 0]; $('jeu').classList.toggle('seul', mode === 'serie'); camper(); nouvelleManche();
 }
-const camper = () => { document.body.classList.toggle('bleu', !!partie.camp); gants.manche.albedoColor = ami.col.albedoColor = BABYLON.Color3.FromHexString(EQUIPE[1 - partie.camp].hex).toLinearSpace(); };
+const camper = () => { document.body.classList.toggle('bleu', !!partie.camp); mesMains.mat.manche.albedoColor = BABYLON.Color3.FromHexString(EQUIPE[partie.camp].hex).toLinearSpace(); gants.manche.albedoColor = ami.col.albedoColor = BABYLON.Color3.FromHexString(EQUIPE[1 - partie.camp].hex).toLinearSpace(); };
 function nouvelleManche() {
   const P = partie; P.n = 0; P.compte = null; P.P = Array.from({ length: 8 }, (_, i) => M.palet(equipe(i))); table.jetons.forEach(j => { j.isVisible = false; });
   // chaque palet déjà sur la table regagne la réserve de son camp
@@ -302,7 +302,7 @@ function readPads(frame, ref) {
     if (src.handedness === 'none') continue; const h = hands[src.handedness === 'left' ? 0 : 1], sq0 = h.sq, tr0 = h.tr; h.src = src; h.main = !!src.hand; h.ax = h.ay = 0; h.aDown = h.bDown = false;
     const a = frame.getPose(src.targetRaySpace, ref); if (a) { const p = a.transform.position, m = a.transform.matrix, o = a.transform.orientation; h.ro.set(p.x, p.y, p.z); h.rd.set(-m[8], -m[9], -m[10]); h.rq.set(o.x, o.y, o.z, o.w); }
     if (h.main) { // mains nues : pincer pour prendre
-      const p = doigt(frame, src, 'thumb-tip', ref), i = doigt(frame, src, 'index-finger-tip', ref); if (!p || !i) continue; const d = Math.hypot(p.x - i.x, p.y - i.y, p.z - i.z); h.bout.set((p.x + i.x) / 2, (p.y + i.y) / 2, (p.z + i.z) / 2); h.p.copyFrom(h.bout); h.sq = h.tr = sq0 ? d < 0.034 : d < 0.020; h.ok = true; h.ray0 = !!a;
+      const p = doigt(frame, src, 'thumb-tip', ref), i = doigt(frame, src, 'index-finger-tip', ref); if (!p || !i) continue; const d = Math.hypot(p.x - i.x, p.y - i.y, p.z - i.z); h.bout.set((p.x + i.x) / 2, (p.y + i.y) / 2, (p.z + i.z) / 2); h.p.copyFrom(h.bout); h.sq = h.tr = sq0 ? d < 0.034 : d < 0.020; h.ok = true; h.ray0 = !!a; mesMains.lire(+(h.side === 'right'), frame, src.hand, ref);
     } else {
       const g = src.gripSpace && frame.getPose(src.gripSpace, ref); if (!g || !a) continue; const p = g.transform.position; h.p.set(p.x, p.y, p.z); h.bout.copyFrom(h.ro).addInPlaceFromFloats(h.rd.x * 0.035, h.rd.y * 0.035, h.rd.z * 0.035); h.ok = h.ray0 = true;
       const b = src.gamepad ? src.gamepad.buttons : [], val = i => b[i] ? b[i].value || +b[i].pressed : 0, dn = i => !!(b[i] && b[i].pressed), v = Math.max(val(1), val(0)); h.sq = sq0 ? v > 0.45 : v > 0.55; h.tr = val(0) > 0.5; h.aDown = dn(4) && !h.b4; h.b4 = dn(4); h.bDown = dn(5) && !h.b5; h.b5 = dn(5); const x = src.gamepad ? src.gamepad.axes : []; h.ax = Math.abs(x[2] || 0) > 0.15 ? x[2] : 0; h.ay = Math.abs(x[3] || 0) > 0.15 ? x[3] : 0;
@@ -475,7 +475,7 @@ function vueSuivi(u, k = 1) { const f = F(), asp = innerWidth / innerHeight, m =
 let orbite = 0;
 function camera(dt) {
   const P = partie, port = innerWidth < innerHeight; let v, k = 1 - Math.exp(-dt * 4);
-  if (state === 'accueil') { orbite += dt; const s = Math.sin(orbite * 0.13) * 0.16, L = F().L; v = port ? { p: new V3(0.95 + s, H_TABLE + 1.02, 1.15), c: new V3(-0.10, H_TABLE - 0.62, -0.95), f: 0.86 } : { p: new V3(1.20 + s, H_TABLE + 0.72, 0.62), c: new V3(-0.62, H_TABLE - 0.10, -1.25), f: 0.72 }; }
+  if (state === 'accueil') { orbite += dt; const s = Math.sin(orbite * 0.13) * 0.16, L = F().L; v = port ? { p: new V3(1.75 + s, H_TABLE + 0.78, 1.75), c: new V3(-0.02, H_TABLE - 1.22, -0.72), f: 0.92 } : { p: new V3(1.95 + s, H_TABLE + 0.74, 0.95), c: new V3(-0.72, H_TABLE - 0.24, -1.05), f: 0.72 }; }
   else if (state === 'jeu' && film.suivi !== null && ['glisse', 'attend', 'compte'].includes(P.phase)) { const q = vis[film.suivi]; let u = -q.z; if (P.phase !== 'glisse' || film.bout) u = Math.max(u, film.bout ? F().L : 0); else if (P.P[film.suivi].etat === TOMBE) { const m = vis.filter((w, i) => P.P[i].etat === TABLE && (P.P[i].vu || P.P[i].vx)); if (m.length) u = -m[0].z; } v = vueSuivi(u, P.phase === 'glisse' ? clamp(1 - (F().L - u - 0.25) / 0.9, 0, 1) : 1); k = 1 - Math.exp(-dt * (P.phase === 'glisse' ? 4.5 : 4)); }
   else if (state === 'jeu' && loin) v = vueSuivi(F().L); else v = vueLancer();
   table.suspensions(state === 'accueil');
@@ -503,6 +503,7 @@ function update(now) {
     if (state === 'placement' && !casque.ouvert) { place(dt); if (hands.some(h => h.ok && h.aDown)) placed(); }
     else if (state === 'jeu') { if (hands.some(h => h.ok && h.bDown)) pause(); if (state === 'jeu' && !choix) for (const h of hands) if (h.ok && state === 'jeu') tenirAR(h, now); else if (prise && prise.par === h) poserIci(); }
     for (const h of hands) { const p = h.ok && !h.main && state === 'jeu' && !(prise && prise.par === h); h.point.isVisible = p; if (p) h.point.position.copyFrom(h.bout); }
+    hands.forEach((h, i) => { let c = null; if (prise && prise.par === h) { const v = actif(); V3.TransformCoordinatesToRef(_v.set(v.x, H - 0.003, v.z), table.top.getWorldMatrix(), _o); c = _o.subtractInPlace(h.bout); } mesMains.montrer(i, h.ok && h.main, dt, c); }); // les doigts restent sur le palet
   }
   if (net.on) duo(); if (state === 'jeu' || state === 'accueil') { gants.update(dt); derouler(dt); } animer(dt); { const c = xrOn ? versPlateau(xr.baseExperience.camera.position, _o) : null; ami.update(net.on && net.peerReady && !!net.pose, net.pose, dt, xrOn, enMatch() && !mien(Math.min(7, partie.n)) && partie.phase !== 'compte', c); if (net.on) ami.habit.vivre(net.autre || Id.inconnu(), voix.niveau(), dt, xrOn); }
   // le palet à lancer appelle la main ; la ligne de visée part droit devant lui
@@ -595,7 +596,7 @@ async function enterAR() {
           xrOn = true; document.body.classList.add('xr'); scene.clearColor = new BABYLON.Color4(0, 0, 0, 0); if (prise) poserIci(); flat.id = null; snd.glisse(null, 0); if (partie.mode === 'demo') { vider(); partie.mode = 'solo'; partie.etat = 'idle'; partie.P = []; montrerTout(); } state = 'placement'; apply(); placerArdoise(); table.freeze(false); table.root.setEnabled(false); table.floor.setEnabled(false); needPlace = 3; lastT = performance.now(); boardDirty = true;
           const ses = xr.baseExperience.sessionManager.session, fr = ses.supportedFrameRates; if (fr && ses.updateTargetFrameRate) { const l = Array.from(fr); perf.hz = l.includes(90) ? 90 : l.includes(72) ? 72 : Math.max(...l); ses.updateTargetFrameRate(perf.hz).catch(() => { perf.hz = 72; }); } startQuality();
         } else if (s === BABYLON.WebXRState.NOT_IN_XR && xrOn) {
-          xrOn = false; casque.ranger(); attente = null; startQuality(); document.body.classList.remove('xr'); scene.clearColor = NUIT.clone(); scene.activeCamera = cam; board.m.isVisible = false; for (const h of hands) { h.point.isVisible = h.ray.isVisible = false; } if (prise) poserIci(); table.root.setEnabled(true); table.floor.setEnabled(true); table.freeze(false); table.root.position.setAll(0); table.root.rotation.y = 0; table.freeze(true); lastT = performance.now(); hidePanel(); boardDirty = true; if (choix) $('choix').hidden = false;
+          xrOn = false; casque.ranger(); attente = null; startQuality(); document.body.classList.remove('xr'); scene.clearColor = NUIT.clone(); scene.activeCamera = cam; board.m.isVisible = false; for (const h of hands) { h.point.isVisible = h.ray.isVisible = false; } mesMains.cacher(); if (prise) poserIci(); table.root.setEnabled(true); table.floor.setEnabled(true); table.freeze(false); table.root.position.setAll(0); table.root.rotation.y = 0; table.freeze(true); lastT = performance.now(); hidePanel(); boardDirty = true; if (choix) $('choix').hidden = false;
           if (partie.etat === 'jeu' || net.on) { state = 'menu'; drawDom(); } else home();
         }
       });
@@ -622,7 +623,7 @@ $('arriere').onclick = () => { if (vue === 'reglages') vue = avant === 'reglages
 $('ar').onclick = enterAR; $('essai').onclick = () => play(state === 'menu' && partie.etat === 'jeu', state === 'menu' ? undefined : vue === 'serie' ? 'serie' : 'solo'); $('pause').onclick = pause; $('retour').onclick = () => { vue = 'accueil'; home(); }; $('changer').onclick = () => { vue = partie.mode === 'serie' ? 'serie' : 'solo'; home(); }; $('abandon').onclick = abandonner;
 addEventListener('keydown', e => { if (e.key === 'Escape') { if (!$('guide').hidden) guide(false); else if (loin) { loin = false; drawHud(); } else pause(); } });
 addEventListener('resize', () => { engine.resize(); vueC.k = ''; }); addEventListener('pagehide', () => { sauver(); });
-(async () => { let ok = false; try { ok = !!navigator.xr && await navigator.xr.isSessionSupported('immersive-ar'); } catch (e) { } arOk = ok; drawDom(); })();
+(async () => { let ok = false; try { ok = !!navigator.xr && await navigator.xr.isSessionSupported('immersive-ar'); } catch (e) { } arOk = ok; drawDom(); if (ok) setTimeout(() => { if (!mesMains.mains) mesMains.creer(); }, 900); })(); // les gants sont prêts avant d'entrer en AR
 montrerDemo(); placerArdoise(); drawDom(); table.freeze(true); startQuality(); engine.runRenderLoop(() => scene.render());
 if (document.fonts) Promise.all([document.fonts.load('40px "Abril Fatface"'), document.fonts.load('40px Jost'), document.fonts.load('600 40px Jost')]).then(() => { table.lettres(); boardDirty = true; });
 $('charge').remove();
