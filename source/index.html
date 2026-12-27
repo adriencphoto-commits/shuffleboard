@@ -64,6 +64,7 @@ fieldset button[aria-pressed=true]{background:var(--creme);color:#12281e;font-we
 @media(orientation:portrait),(max-width:760px){#menu{left:12px;top:auto;bottom:calc(12px + env(safe-area-inset-bottom));transform:none;max-height:72dvh;padding:17px 15px 11px}#titre{font-size:38px}#menu section,.go{margin-top:16px}#lecode{font-size:54px}}
 @media(max-height:480px){#menu{top:50%;bottom:auto;left:calc(12px + env(safe-area-inset-left));transform:translateY(-50%);width:min(470px,58vw);max-height:calc(100dvh - 12px);padding:9px 14px 4px}#habitues{grid-template-columns:repeat(4,1fr);gap:6px}#habitues button{padding:8px;text-align:center;min-height:44px}#habitues b{font-size:19px;margin:0}#habitues span,#tete p{display:none}#pied{margin-top:4px}#titre{font-size:30px}#menu section,.go{margin-top:10px;gap:8px}.fort{min-height:46px}#bilan div{padding:4px 14px;display:flex;align-items:center;justify-content:space-between}#bilan div:last-child{flex-direction:row-reverse}#bilan b{font-size:32px}#carte{width:72px;height:108px}#fiche{bottom:auto;top:12px;width:380px;padding:8px 14px}#bout{top:calc(64px + env(safe-area-inset-top))}#choix{left:auto;right:12px;transform:none;width:330px;bottom:12px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+/*@INTERFACE@*/
 </style>
 </head>
 <body data-etat="accueil">
@@ -74,16 +75,16 @@ fieldset button[aria-pressed=true]{background:var(--creme);color:#12281e;font-we
 { const a = document.getElementById('biblio'); a.hidden = !/\.github\.io$|^127\.0\.0\.1$|^localhost$/.test(location.hostname); a.onclick = e => { if (document.body.dataset.etat === 'menu' && !confirm('Quitter cette partie et revenir à tous les jeux ?')) e.preventDefault(); }; }</script>
 <main id="menu">
   <header id="tete"><button id="arriere" type="button" aria-label="Retour">←</button><h1 id="titre">Shuffleboard</h1><p id="sous"></p></header>
-  <section data-v="accueil"><button id="v-reprise" type="button" class="fort" hidden>Reprendre la partie</button><button id="v-solo" class="fort" type="button">Jouer seul</button><button id="v-duo" type="button">Jouer à deux</button><button id="v-serie" type="button">Battre ton record</button></section>
+  <section data-v="accueil" class="modes"><button id="v-reprise" class="premier" type="button" hidden><b>Reprendre</b><span id="m-reprise"></span></button><button id="v-solo" type="button"><b>Contre un bot</b><span>quatre adversaires, quatre niveaux</span></button><button id="v-duo" type="button"><b>À deux</b><span>en ligne, chacun son appareil</span></button><button id="v-serie" type="button"><b>Record</b><span>huit palets, tous tes points comptent</span></button><p id="note"></p></section>
   <section data-v="serie"><div id="ticket2"><p>À battre sur cette table</p><strong id="r-record">0</strong></div><div id="o-serie"></div></section>
   <section data-v="solo"><div id="habitues" role="group" aria-label="Adversaire"></div><div id="o-solo" style="display:grid;gap:12px"></div></section>
   <section id="fin" data-v="pause duo"><div id="bilan"><div><span>Toi</span><b id="b-moi">0</b></div><div><span id="b-nom"></span><b id="b-lui">0</b></div></div><dl id="stats"></dl></section>
   <section data-v="duo">
-    <div id="libre" class="choix"><h2>Ouvrir une table</h2><p>Tu reçois un code à donner à ton ami.</p><button id="creer" type="button">Obtenir un code</button></div>
-    <div id="venir" class="choix"><h2>Rejoindre une table</h2><form id="rejoindre"><input id="code" maxlength="6" inputmode="numeric" pattern="[0-9]*" placeholder="000000" aria-label="Code de la table, six chiffres" autocomplete="off" spellcheck="false"><button type="submit">Rejoindre</button></form></div>
+    <div id="identite"></div>
+    <div id="libre" class="choix"><h2>Inviter un ami</h2><p>Tu reçois un code à lui donner.</p><button id="creer" class="fort" type="button">Créer la table</button></div>
+    <div id="venir" class="choix"><h2>Rejoindre un ami</h2><p>Tape le code qu’il t’a envoyé.</p><form id="rejoindre"><input id="code" maxlength="6" inputmode="numeric" pattern="[0-9]*" placeholder="000000" aria-label="Code de la table, six chiffres" autocomplete="off" spellcheck="false"><button type="submit">Rejoindre</button></form></div>
     <div id="ticket" hidden><p>Table</p><strong id="lecode"></strong><p>Donne ce code à ton ami</p></div>
     <button id="copier" type="button" hidden>Envoyer le lien</button>
-    <div id="identite"></div>
     <div id="places" class="places" hidden><div class="place a"><b>Toi</b><span id="e-moi"></span></div><div class="place b"><b>Ton ami</b><span id="e-ami"></span></div></div>
     <p id="etatduo" role="status"></p>
     <div id="o-duo"></div>
@@ -93,8 +94,8 @@ fieldset button[aria-pressed=true]{background:var(--creme);color:#12281e;font-we
   <div class="go"><button id="ar" class="fort" type="button" disabled>Jouer en AR</button><button id="essai" type="button">Jouer sur cet écran</button></div>
   <p id="erreur" role="alert"></p>
   <button id="maj" type="button" hidden>Nouvelle version du jeu, mettre à jour</button>
-  <footer id="pied"><button id="regler" class="lien" type="button">Réglages</button><button id="changer" class="lien" type="button">Changer d’adversaire</button><button id="regle" class="lien" type="button">Règles</button><button id="abandon" class="lien" type="button">Abandonner</button><button id="retour" class="lien" type="button">Quitter la partie</button><button id="annuler" class="lien" type="button">Quitter la table</button></footer>
-  <section data-v="accueil" style="text-align:center;margin:0"><a class="lien" href="credits.html" style="display:inline-block;font-size:15px">Crédits</a></section>
+  <footer id="pied"><button id="regler" class="lien" type="button">Réglages</button><button id="changer" class="lien" type="button">Changer d’adversaire</button><button id="regle" class="lien" type="button">Règles du jeu</button><button id="abandon" class="lien" type="button">Abandonner</button><button id="retour" class="lien" type="button">Quitter la partie</button><button id="annuler" class="lien" type="button">Quitter la table</button></footer>
+  <section data-v="accueil" class="pied2"><a class="lien" href="credits.html">Crédits</a></section>
 </main>
 <div id="jeu">
   <div class="rang haut"><div class="eq lui"><em id="nb"></em><i id="ab"></i><b id="tb"></b></div><div class="outils"><button id="micro" type="button" aria-pressed="false" aria-label="Ouvrir le micro" hidden><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="6.4" y="1.4" width="5.2" height="9" rx="2.6"/><path d="M3.4 8.6a5.6 5.6 0 0 0 11.2 0M9 14.2v2.4"/><path class="barre" d="M2.5 2.5l13 13"/></svg></button><button id="vuebout" type="button" aria-pressed="false" aria-label="Voir le bout de la table"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="8.6" cy="8.6" r="5.4"/><path d="m12.7 12.7 4.3 4.3"/></svg></button><button id="pause" type="button" aria-label="Pause"><svg viewBox="0 0 18 18" fill="currentColor"><path d="M3 2h4v14H3zM11 2h4v14h-4z"/></svg></button></div></div>

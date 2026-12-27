@@ -1,0 +1,52 @@
+/* ============================================================
+   INTERFACE LUDARO, la même dans tous les jeux (modèle : Babyfoot).
+   Copie d'origine : dépôt ludaro, commun/interface.css. Reporter tout
+   changement dans les autres dépôts. Un jeu ne choisit que ses couleurs,
+   avec les variables --ui-* posées juste après.
+   ============================================================ */
+:root{--ui-fond:#133a2b;--ui-fond2:#1c4c39;--ui-texte:#f4ecd8;--ui-doux:#b9c9ba;--ui-filet:rgba(244,236,216,.32);--ui-accent:#f2c75c;--ui-voile:rgba(242,199,92,.14);--ui-fort:#f4ecd8;--ui-surfort:#12281e;--ui-alerte:#ffb3aa;--ui-titre:"Abril Fatface",Didot,"Bodoni 72",Georgia,serif;--ui-police:Jost,Futura,"Century Gothic",system-ui,sans-serif}
+/* la plaque */
+body #menu{position:fixed;z-index:3;left:max(24px,5vw);right:auto;top:50%;bottom:auto;transform:translateY(-50%);width:min(430px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow-y:auto;clip-path:none;text-align:left;font:400 17px/1.4 var(--ui-police);color:var(--ui-texte);background:var(--ui-fond);border-radius:12px;padding:23px 23px 17px;border:7px solid var(--ui-fond);outline:1px solid var(--ui-filet);outline-offset:-7px;box-shadow:0 18px 50px rgba(0,0,0,.45);scrollbar-width:thin;scrollbar-color:var(--ui-filet) transparent}
+body #menu :is(h1,h2){font-family:var(--ui-titre);font-weight:400;line-height:1.05;letter-spacing:0;text-transform:none;color:inherit;margin:0;rotate:none;-webkit-text-stroke:0;text-wrap:balance}
+body #menu p{margin:0}
+/* en-tête : retour, titre, une ligne */
+body #menu :is(#tete,.tete){display:grid;grid-template-columns:auto 1fr;align-items:center;gap:0 12px;width:auto;margin:0;padding:0}body #menu :is(#tete,.tete)::before{content:none}
+body #menu :is(#tete,.tete) :is(h1,h2){font-size:clamp(34px,5vw,46px)}body #menu :is(#tete,.tete) p{grid-column:1/-1;color:var(--ui-doux);margin-top:6px}
+body #menu button:is(#arriere,.arriere){grid-row:1;min-height:44px;width:44px;height:auto;padding:0;font-size:22px;line-height:1}
+body #menu section{display:grid;gap:12px;margin-top:20px;justify-items:stretch}
+/* boutons : le plein lance, le filet choisit, le souligné mène ailleurs */
+body #menu button{font:inherit;color:var(--ui-texte);cursor:pointer;border:1px solid var(--ui-filet);border-radius:6px;min-height:46px;padding:8px 14px;background:transparent;box-shadow:none;translate:none}
+@media(hover:hover){body #menu button:hover{background:var(--ui-fond2)}}body #menu :is(button,input,a):focus-visible{outline:3px solid var(--ui-accent);outline-offset:2px}
+body #menu button.fort{background:var(--ui-fort);border-color:var(--ui-fort);color:var(--ui-surfort);font-weight:600;font-size:19px;min-height:54px}body #menu button:disabled{opacity:.4;cursor:not-allowed}
+body #menu .lien{display:inline-block;border:0;min-height:0;padding:8px 4px;background:none;font-size:17px;text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--ui-filet);color:var(--ui-doux)}body #menu button.lien{min-height:46px}
+/* comment jouer */
+body #menu .modes button{display:grid;grid-template-columns:1fr auto;align-items:center;text-align:left;width:auto;margin:0;padding:11px 16px;line-height:1.2}body #menu .modes b{font:400 25px/1.1 var(--ui-titre)}body #menu .modes span{grid-row:2;color:var(--ui-doux);font-size:16px;margin-top:3px}body #menu .modes button::after{content:'';grid-row:1/3;grid-column:2;width:10px;height:10px;border:solid var(--ui-accent);border-width:2.5px 2.5px 0 0;transform:rotate(45deg);margin:0 5px 0 12px}
+body #menu .modes .premier{border-color:var(--ui-accent)}
+body #menu #note{color:var(--ui-doux);font-size:16px;line-height:1.35}body #menu #note:empty{display:none}
+/* un choix fait : contour et coche */
+body #menu fieldset{border:0;margin:0;padding:0;text-align:left}body #menu legend{padding:0 0 6px;color:var(--ui-doux);font-size:16px}
+body #menu fieldset>div{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:7px;border:0;border-radius:0;padding:0;background:none;overflow:visible}
+body #menu fieldset button{border:1px solid var(--ui-filet);border-radius:6px;min-height:46px;padding:6px 2px;font-size:15.5px;font-weight:400;line-height:1.15}
+body #menu :is(#habitues,#gens){display:grid;grid-template-columns:1fr 1fr;gap:9px}body #menu :is(#habitues,#gens) button{text-align:left;padding:10px 12px;line-height:1.2}body #menu :is(#habitues,#gens) b{display:block;font:400 21px/1.1 var(--ui-titre);margin-bottom:3px}body #menu :is(#habitues,#gens) span{color:var(--ui-doux);font-size:15px}
+body #menu [aria-pressed]{position:relative}body #menu [aria-pressed=true]:is(button){border-color:var(--ui-accent);box-shadow:inset 0 0 0 1px var(--ui-accent);background:var(--ui-voile);color:var(--ui-texte);font-weight:600}body #menu [aria-pressed=true] span{font-weight:400}
+body #menu [aria-pressed=true]::after{content:'';position:absolute;z-index:1;top:-7px;right:-5px;width:19px;height:19px;border-radius:50%;background:var(--ui-accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 19 19' fill='none' stroke='%2312281e' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5.4 9.8l2.8 2.8 5.4-6'/%3E%3C/svg%3E")}
+/* à deux */
+body #menu .choix{border:1px solid var(--ui-filet);border-radius:8px;padding:16px;display:grid;gap:10px}body #menu .choix:has(>[hidden]){display:none}body #menu .choix h2{font-size:24px}body #menu .choix p{color:var(--ui-doux);font-size:16px}
+body #menu input:not([type=range],[type=checkbox],[type=radio]){font:inherit;color:var(--ui-texte);background:var(--ui-fond2);border:1.5px solid var(--ui-doux);border-radius:6px;min-height:46px;padding:8px 12px;width:100%}body #menu input::placeholder{color:var(--ui-doux);opacity:.7}
+body #menu #rejoindre{display:grid;grid-template-columns:1fr auto;gap:8px}body #menu input:is(#code,#saisie){font:400 28px/1 var(--ui-titre);letter-spacing:.2em;text-indent:.2em;text-align:center;min-height:50px;padding:0}
+body #menu :is(#ticket,#moncode){display:block;background:var(--ui-fort);color:var(--ui-surfort);border-radius:6px;text-align:center;padding:16px 12px 14px;margin:0}body #menu :is(#ticket,#moncode) p{color:inherit;opacity:.8}body #menu :is(#lecode,span#code){display:block;font:400 clamp(50px,14vw,64px)/1 var(--ui-titre);color:inherit;letter-spacing:.14em;text-indent:.14em;margin:4px 0 2px;-webkit-user-select:text;user-select:text}body #menu #moncode button{width:100%;margin-top:10px;color:inherit;border-color:currentColor}
+/* pause et fin */
+body #menu #bilan{border-radius:6px}body #menu #bilan b{font:400 54px/1 var(--ui-titre)}body #menu #stats{margin:0;width:auto}body #menu #stats:empty{display:none}body #menu #stats div{display:flex;justify-content:space-between;gap:14px;padding:7px 2px;border-bottom:1px solid var(--ui-filet)}body #menu #stats dt{color:var(--ui-doux)}body #menu #stats dd{margin:0;font-weight:600;text-align:right}
+/* bas de la plaque */
+body #menu .go{display:grid;gap:10px;margin-top:20px;position:sticky;bottom:0;background:var(--ui-fond);z-index:2;padding:4px 0}
+body #menu #pied{display:flex;flex-wrap:wrap;justify-content:space-between;margin-top:12px}body #menu .pied2{display:flex;justify-content:space-between;margin:0}body #menu .pied2 .lien{font-size:15px;min-height:0}body #menu .pied2 [href*=credits]{margin-left:auto}
+body #menu #erreur{color:var(--ui-alerte);margin-top:10px;min-height:0}body #menu #erreur:empty{display:none}
+body #menu [hidden],body #menu[hidden]{display:none!important}
+/* retour à la bibliothèque, pause */
+body #biblio{position:fixed;z-index:30;top:calc(12px + env(safe-area-inset-top));left:calc(12px + env(safe-area-inset-left));display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px 0 14px;border:1.5px solid var(--ui-filet);border-radius:10px;background:var(--ui-fond);color:var(--ui-texte);font:600 16px/1 var(--ui-police);text-decoration:none;white-space:nowrap}body #biblio[hidden]{display:none}
+body button:is(#pause,#b-pause,#stop){width:46px;height:46px;min-height:46px;padding:0;display:grid;place-items:center;place-content:center;border:1px solid var(--ui-filet);border-radius:6px;background:var(--ui-fond);color:var(--ui-texte);box-shadow:none}body button:is(#pause,#b-pause,#stop)[hidden]{display:none}
+@media(min-width:760px),(orientation:landscape){body #biblio{left:auto;right:calc(16px + env(safe-area-inset-right))}}
+@media(orientation:portrait),(max-width:760px){body #menu{left:12px;top:auto;bottom:calc(12px + env(safe-area-inset-bottom));transform:none;max-height:84dvh;padding:17px 15px 11px}body #menu :is(#tete,.tete) :is(h1,h2){font-size:clamp(31px,9.4vw,38px)}body #menu section,body #menu .go{margin-top:16px}body #menu .pied2{margin-top:0}}
+@media(max-height:480px){body #menu{top:50%;bottom:auto;left:calc(12px + env(safe-area-inset-left));transform:translateY(-50%);width:min(470px,58vw);max-height:calc(100dvh - 12px);padding:9px 14px 4px}body #menu :is(#tete,.tete) :is(h1,h2){font-size:28px}body #menu :is(#tete,.tete) p,body #menu :is(#habitues,#gens) span,body #menu #note{display:none}body #menu section,body #menu .go{margin-top:10px;gap:8px}body #menu .pied2{margin-top:0}body #menu .modes{grid-template-columns:1fr 1fr}body #menu .modes button{padding:8px 12px}body #menu .modes b{font-size:20px}body #menu .modes span{font-size:14px}body #menu :is(#habitues,#gens){grid-template-columns:repeat(4,1fr)}body #menu :is(#habitues,#gens) button{text-align:center;padding:8px 4px}body #menu :is(#habitues,#gens) b{font-size:18px;margin:0}body #menu button.fort{min-height:46px}body #menu #pied{margin-top:4px}}
+/* pastilles de couleur du joueur */
+body #menu .identite .c button{width:44px;min-height:44px;padding:0;border-radius:50%;border:3px solid transparent}body #menu .identite .c button[aria-pressed=true]{outline:3px solid currentColor;outline-offset:2px}body #menu .identite input{font-size:18px}

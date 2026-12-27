@@ -12,7 +12,7 @@ def police(nom, fichier, poids):
     b = base64.b64encode((S / 'polices' / fichier).read_bytes()).decode()
     return "@font-face{font-family:'%s';font-weight:%s;font-display:block;src:url(data:font/woff2;base64,%s) format('woff2')}" % (nom, poids, b)
 fonts = police('Abril Fatface', 'abril-fatface-latin-400-normal.woff2', '400') + '\n' + police('Jost', 'jost-latin-wght-normal.woff2', '100 900')
-o = rd('index.html').replace('/*@FONTS@*/', fonts).replace('/*@SRC@*/', s)
+o = rd('index.html').replace('/*@FONTS@*/', fonts).replace('/*@INTERFACE@*/', rd('interface.css')).replace('/*@SRC@*/', s)
 (R / 'index.html').write_text(o, encoding='utf-8')
 (R / 'version.json').write_text(json.dumps({'v': int(v)}) + '\n')
 print(len(o) // 1024, 'Ko, version', v)
