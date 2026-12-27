@@ -313,14 +313,12 @@ function readPads(frame, ref) {
 }
 // du monde vers la planche (la table ne tourne que sur elle-même)
 function versPlateau(p, o, dir) { const r = table.root, a = r.rotation.y, c = Math.cos(a), s = Math.sin(a), dx = dir ? p.x : p.x - r.position.x, dz = dir ? p.z : p.z - r.position.z; o.set(c * dx - s * dz, dir ? p.y : p.y - r.position.y - H_TABLE, s * dx + c * dz); return o; }
-const _o = new V3(), _d = new V3(); let cloche = 0;
-function sonner() { cloche = 0.25; snd.cloche(table.tabG.getAbsolutePosition()); pulseAll(0.4, 40); pause(); }
+const _o = new V3(), _d = new V3();
 function tenirAR(h, now) {
   const l = versPlateau(h.bout, h.l), t = now / 1000;
   if (prise && prise.par === h) { // la main pousse le palet
     if (!h.sq) return void lacher(h.main ? 0.03 : 0.015); if (l.y > 0.24 || l.y < -0.20) return poserIci(); versPlateau(h.rd, _d, true); if (pousser(l.x, -l.z, t, Math.atan2(-_d.x, -_d.z))) return; const v = vitesse(0); pulse(h, 0.04 + Math.min(0.35, Math.hypot(v[0], v[1]) * 0.22), 14); return;
   }
-  const n = table.tabG.position, sur = Math.hypot(l.x - n.x, l.z - n.z) < 0.034 && l.y > n.y && l.y < n.y + 0.058; if (sur && !h.sonne) { h.sonne = true; return sonner(); } if (!sur && Math.hypot(l.x - n.x, l.y - n.y - 0.04, l.z - n.z) > 0.08) h.sonne = false; // la sonnette met en pause
   let pres = false; if (aMoi() && !prise) { const v = actif(); pres = Math.hypot(l.x - v.x, l.z - v.z) < 0.10 && l.y > -0.07 && l.y < 0.15; } if (pres && !h.near) pulse(h, 0.12, 10); h.near = pres;
   if (pres && h.sqDown && saisir(h, l.x, -l.z)) { prise.par = h; pulse(h, 0.45, 18); }
 }
@@ -512,7 +510,6 @@ function update(now) {
   if (a && prise && prise.mode === 'vise') majVise(); const cb = a && prise && prise.mode === 'vise' ? VISE.vue : null, montre = cb && cfg.aide > 0; table.visee.isVisible = !!a && !loin && (cb ? true : cfg.visee && !(prise && prise.mode === 'vise'));
   if (table.visee.isVisible) { const an = cb ? VISE.a : 0, l = cb ? (montre ? Math.max(0.02, Math.hypot(cb.x - a.x, cb.u + a.z) - 2 * R) : 0.55) : F().L + a.z - R - 0.01; table.visee.rotation.y = -an; table.visee.position.set(a.x + Math.sin(an) * (R + l / 2), 0.0009, a.z - Math.cos(an) * (R + l / 2)); table.visee.scaling.set(cb ? 1.8 : 1, 1, l); }
   table.cible.isVisible = !!montre; if (montre) table.cible.position.set(cb.x, 0.002, -cb.u); { const g = !!cb; if (g !== viseG) { viseG = g; $('bout').classList.toggle('vise', g); } if (g) $('elan').textContent = montre ? direVise() : `force ${Math.round(VISE.t * 100)} %`; }
-  if (cloche > 0) { cloche -= dt; table.bouton.position.y = 0.0362 - 0.004 * Math.max(0, Math.sin(cloche / 0.25 * Math.PI)); }
   carteT += dt; if (bouge && carteT > 0.12) boardDirty = true;
   if (xrOn) { board.m.isVisible = state === 'jeu' && !panel.m.isVisible; if (msg && now > msg.until) boardDirty = true; if (boardDirty && board.m.isVisible) { boardDirty = false; carteT = 0; drawBoard(); } }
   else { camera(dt); if (boardDirty && state !== 'accueil') { boardDirty = false; carteT = 0; const c = $('carte'), g = c.getContext('2d'); g.clearRect(0, 0, c.width, c.height); dessinerCarte(g, 0, 0, c.width, c.height); drawHud(); } }

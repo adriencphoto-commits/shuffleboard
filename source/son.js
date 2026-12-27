@@ -31,7 +31,6 @@ class Son {
   leve(v) { if (this.ok) this.burst(this.lieu(v), 2400, 0.7, 0.05, 0.10); }
   coeur() { if (this.ok) { this.tone(this.out, 62, 0.16, 0.30, 'sine', 44); this.tone(this.out, 58, 0.18, 0.20, 'sine', 40, 0.17); } }
   point(v, n) { if (this.ok) { const p = this.lieu(v); this.tone(p, 523 * Math.pow(1.1225, n * 2), 0.35, 0.24, 'triangle'); this.tone(p, 1046 * Math.pow(1.1225, n * 2), 0.22, 0.08); } }
-  cloche(v) { if (!this.ok) return; const p = this.lieu(v); this.burst(p, 3000, 1, 0.012, 0.4); for (const [f, a, d] of [[2093, 0.22, 1.9], [2101, 0.14, 1.7], [4310, 0.10, 1.1], [6580, 0.06, 0.6], [1046, 0.05, 0.9]]) this.tone(p, f, d, a); }
   tick(hi) { if (this.ok) this.tone(this.out, hi ? 1180 : 820, 0.05, 0.06, 'triangle'); }
   final(q) { if (this.ok && !(q < 2 && this.jouer(Verdict.musique(this, q ? 'perdu' : 'gagne'), this.out, 0.8))) (q === 0 ? [392, 494, 587, 784] : q === 1 ? [392, 349, 311, 262] : [392, 440, 392, 440]).forEach((f, i) => this.tone(this.out, f, 0.4, 0.13, 'triangle', 0, i * 0.14)); }
 }

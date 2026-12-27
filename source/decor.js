@@ -1,6 +1,6 @@
 /* ============================================================
    DÉCOR : la longue table de shuffleboard d'un bistrot, ses palets
-   chromés, le café et la sonnette. Tout est fabriqué par le code.
+   chromés. Tout est fabriqué par le code.
    Unités en mètres. y = 0 sur la planche ; le lanceur est du côté
    +z, la planche part de z = 0 et file vers -z.
    ============================================================ */
@@ -114,7 +114,7 @@ function buildTable(scene) {
     for (let i = 0; i < 5200; i++) { g.fillStyle = `rgba(255,250,236,${0.10 + Math.random() * 0.25})`; const r = 0.6 + Math.random() * 1.1; g.fillRect(Math.random() * w, Math.random() * w, r, r); }
   }); tPlanche.wrapU = tPlanche.wrapV = B.Texture.WRAP_ADDRESSMODE; tPlanche.anisotropicFilteringLevel = 16;
   const mPlanche = pbr('planche', '#ffffff', 0, 0.20, tPlanche), tFeutre = texFrom(scene, 'feutre', 256, 256, (g, w) => { g.fillStyle = '#17442f'; g.fillRect(0, 0, w, w); for (let i = 0; i < 9000; i++) { g.fillStyle = Math.random() < 0.5 ? 'rgba(0,0,0,.16)' : 'rgba(150,200,165,.10)'; g.fillRect(Math.random() * w, Math.random() * w, 2, 1); } }); tFeutre.wrapU = tFeutre.wrapV = B.Texture.WRAP_ADDRESSMODE;
-  const mFeutre = pbr('feutre', '#ffffff', 0, 0.95, tFeutre), mLaiton = pbr('laiton', '#d9a441', 1, 0.22), mChrome = pbr('chrome', '#f2f3f5', 1, 0.10), mFonte = pbr('fonte', '#191b1c', 0.35, 0.46), mNoir = pbr('noir', '#141416', 0, 0.4), mPorc = pbr('porcelaine', '#f4f1ea', 0, 0.12), mCafe = pbr('cafe', '#ffffff', 0, 0.16), mEmail = pbr('email', '#133a2b', 0, 0.2), mBlanc = pbr('blanc', '#f4ecd8', 0, 0.35);
+  const mFeutre = pbr('feutre', '#ffffff', 0, 0.95, tFeutre), mLaiton = pbr('laiton', '#d9a441', 1, 0.22), mChrome = pbr('chrome', '#f2f3f5', 1, 0.10), mFonte = pbr('fonte', '#191b1c', 0.35, 0.46), mNoir = pbr('noir', '#141416', 0, 0.4), mPorc = pbr('porcelaine', '#f4f1ea', 0, 0.12), mEmail = pbr('email', '#133a2b', 0, 0.2), mBlanc = pbr('blanc', '#f4ecd8', 0, 0.35);
   for (const m of [mLaiton, mChrome, mPorc]) m.enableSpecularAntiAliasing = true;
   const lum = (n, hex, a, tex) => { const m = new B.StandardMaterial(n, scene); m.disableLighting = true; m.emissiveColor = C3.FromHexString(hex); m.alpha = a; m.zOffset = -3; m.imageProcessingConfiguration = new B.ImageProcessingConfiguration(); if (tex) { m.opacityTexture = tex; tex.hasAlpha = true; } return m; };
   const radial = (name, r0, a) => texFrom(scene, name, 128, 128, (g, w) => { g.clearRect(0, 0, w, w); const q = g.createRadialGradient(64, 64, r0, 64, 64, 63); q.addColorStop(0, `rgba(0,0,0,${a})`); q.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = q; g.fillRect(0, 0, w, w); });
@@ -160,19 +160,12 @@ function buildTable(scene) {
         G.push(tige(scene, 'entre', [[-0.15, -0.60, z, 0.010], [-0.07, -0.575, z, 0.011], [0, -0.60, z, 0.013], [0.07, -0.575, z, 0.011], [0.15, -0.60, z, 0.010]])); const b = MB.CreateBox('traverse', { width: we - 0.10, height: 0.022, depth: 0.085 }, scene); b.position.set(0, bas - 0.010, z); G.push(b); }
       poser(fondre(G), mFonte, corps); }
     const solT = texFrom(scene, 'ombreSol', 128, 512, (g, w, h) => { g.clearRect(0, 0, w, h); g.shadowColor = 'rgba(0,0,0,.62)'; g.shadowBlur = 30; g.shadowOffsetX = 1000; g.fillStyle = '#000'; g.fillRect(-1000 + 34, 34, w - 68, h - 68); }); { const m = soft('ombreSol', solT); m.jetable = true; m.albedoTexture = solT; poser(MB.CreateGround('ombreSol', { width: we + 0.5, height: le + 0.5 }, scene), m, corps, 0, -H_TABLE + 0.004, zc); }
-    for (const [n, x, z] of [[tabG, -(we / 2 + 0.058), 0.02], [tabD, we / 2 + 0.066, 0.02]]) n.position.set(x, -0.030, z);
-    decorer(); fixes = [...meuble.getChildMeshes(false), ...tabG.getChildMeshes(false), ...tabD.getChildMeshes(false)].filter(m => m !== bouton);
+    decorer(); fixes = meuble.getChildMeshes(false);
   }
 
-  // deux tablettes près du lanceur : la sonnette à gauche, le café à droite
-  const tablette = (nom, r, s) => { const n = new B.TransformNode(nom, scene); n.parent = top; const d = poser(tourner(scene, 'rond', [[[0, -14], [r - 6, -14]], [[r - 6, -14], [r, -10], [r, -4], [r - 3, 0]], [[r - 3, 0], [0, 0]]], { tour: 40, patine: 0 }), mAcajou, n); d.receiveShadows = true; poser(tige(scene, 'console', [[-s * r / 1000 * 0.95, -0.085, 0, 0.005], [-s * r / 1000 * 0.75, -0.05, 0, 0.005], [-s * r / 1000 * 0.2, -0.020, 0, 0.005], [s * r / 1000 * 0.3, -0.016, 0, 0.004]]), mLaiton, n); return n; };
-  const tabG = tablette('tabG', 60, -1), tabD = tablette('tabD', 68, 1), casters = [];
-  { const V = '#1b5a38', L = [tourner(scene, 'soucoupe', [[[0, 1], [22, 1], [24, 0], [28, 2], [44, 7], [57, 11.5]], [[57, 11.5], [57.6, 12.4], [56.6, 13]], [[56.6, 13, V], [53.5, 12, V]], [[53.5, 12], [42, 8.5], [28, 4.6], [0, 4.2]]], { tour: 40, patine: 0 }), tourner(scene, 'tasse', [[[17, 4.4], [18, 4], [19, 6]], [[19, 6], [25, 13], [29, 26], [31, 40], [31.8, 47.5]], [[31.8, 47.5, V], [32.4, 53, V]], [[32.4, 53], [32, 54.4], [30.9, 53.8]], [[30.9, 53.8], [30, 42], [28.4, 34]]], { tour: 40, patine: 0 }), uni(tige(scene, 'anse', [[0.0285, 0.046, 0, 0.0034], [0.041, 0.0485, 0, 0.0036], [0.0475, 0.039, 0, 0.0036], [0.0415, 0.028, 0, 0.0036], [0.0275, 0.0225, 0, 0.0034]], 10))];
-    const m = B.Mesh.MergeMeshes(L, true, true); poser(m, mPorc, tabD); m.rotation.y = 0.7; poser(tourner(scene, 'creme', [[[30.4, 46, '#3a1a08'], [27, 45.5]], [[27, 45.5, '#8a5222'], [16, 45.4]], [[16, 45.4, '#6b3a14'], [0, 45.4]]], { tour: 32, patine: 0 }), mCafe, tabD); poser(tige(scene, 'cuillere', [[-0.047, 0.0135, 0.004, 0.0016, 1.6], [-0.030, 0.0118, 0.022, 0.0014], [-0.004, 0.0128, 0.040, 0.0014], [0.018, 0.0135, 0.046, 0.0020, 2.2], [0.030, 0.0138, 0.046, 0.0056, 0.5], [0.040, 0.0140, 0.043, 0.0016]], 10), mChrome, tabD); }
-  { poser(tourner(scene, 'base', [[[0, 0], [37, 0]], [[37, 0], [38, 2], [37, 6], [33, 9]], [[33, 9], [0, 11]]], { tour: 36, patine: 0 }), mNoir, tabG); poser(tourner(scene, 'timbre', [[[31, 11], [32, 11.6], [31.4, 16], [27, 26], [17, 33.6], [6, 36], [0, 36.4]]], { tour: 40, patine: 0, pas: 6 }), mLaiton, tabG); }
-  const bouton = poser(tourner(scene, 'bouton', [[[2.2, 0], [2.2, 6]], [[2.2, 6], [5.6, 6.6], [6, 8.4], [4.8, 10], [0, 10.6]]], { tour: 20, patine: 0 }), mLaiton, tabG, 0, 0.0362, 0);
+  const casters = [];
 
-  /* La salle, hors AR : carrelage de ciment, suspensions, tabourets. */
+  /* La salle, hors AR : carrelage de ciment et suspensions. */
   const floor = new B.TransformNode('salle', scene); floor.parent = root; let salle = null;
   const carT = texFrom(scene, 'carrelage', 512, 512, (g, w) => { const n = 4, c = w / n; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { g.save(); g.translate(i * c + c / 2, j * c + c / 2); const k = Math.random() * 10 - 5, r = (a, b, d) => `rgb(${a + k},${b + k},${d + k})`; g.fillStyle = r(112, 101, 83); g.fillRect(-c / 2, -c / 2, c, c);
     for (let q = 0; q < 4; q++) { g.rotate(Math.PI / 2); g.fillStyle = r(27, 53, 44); g.beginPath(); g.moveTo(-c / 2, -c / 2); g.lineTo(-c / 2 + c * 0.40, -c / 2); g.arc(-c / 2, -c / 2, c * 0.40, 0, Math.PI / 2); g.closePath(); g.fill(); g.fillStyle = r(122, 112, 94); g.beginPath(); g.moveTo(-c / 2, -c / 2); g.arc(-c / 2, -c / 2, c * 0.27, 0, Math.PI / 2); g.closePath(); g.fill(); g.fillStyle = r(96, 42, 30); g.beginPath(); g.moveTo(-c / 2, -c / 2); g.arc(-c / 2, -c / 2, c * 0.15, 0, Math.PI / 2); g.closePath(); g.fill(); g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(c * 0.10, -c * 0.12, 0, -c * 0.27); g.quadraticCurveTo(-c * 0.10, -c * 0.12, 0, 0); g.fill(); }
@@ -188,11 +181,7 @@ function buildTable(scene) {
     for (let i = 0; i < n; i++) { const z = -L * ((i + 0.5) / n) - 0.12, y = H_TABLE + 0.80; const a = tourner(scene, 'abat', [[[17, 128], [24, 118], [30, 100]], [[30, 100], [62, 78], [118, 44], [158, 0]], [[158, 0], [160, -4], [157, -4]]], { tour: 40, patine: 0 }), b = tourner(scene, 'dedans', [[[156, -3], [116, 41], [60, 75], [20, 92]]], { tour: 40, patine: 0 }); a.position.set(0, y, z); b.position.set(0, y - 0.001, z); E.push(a); I.push(b);
       const f = MB.CreateCylinder('fil', { height: 1.6, diameter: 0.007, tessellation: 8 }, scene); f.position.set(0, y + 0.92, z); C.push(f); const o = poser(MB.CreateSphere('ampoule', { diameter: 0.074, segments: 12 }, scene), mAmpoule, lampes, 0, y + 0.018, z); o.isPickable = false; const h = poser(MB.CreatePlane('halo', { size: 0.62 }, scene), mHalo, lampes, 0, y - 0.02, z); h.billboardMode = 7; }
     poser(fondre(E), mEmail, lampes).material.backFaceCulling = false; const m = poser(fondre(I), mBlanc, lampes); mBlanc.emissiveColor = new C3(0.55, 0.42, 0.22); mBlanc.backFaceCulling = false; poser(fondre(C), mNoir, lampes);
-    const T = [], P = []; for (const [x, z] of [[-W / 2 - 0.62, -L * 0.30], [-W / 2 - 0.70, -L * 0.62], [W / 2 + 0.66, -L * 0.78], ...(L > 5 ? [[W / 2 + 0.70, -L * 0.42], [-W / 2 - 0.66, -L * 0.88]] : [])]) { // tabourets
-      const p = tourner(scene, 'pied', [[[0, 0], [175, 0]], [[175, 0], [178, 6], [150, 14], [40, 24], [24, 40]], [[24, 40], [21, 300], [21, 610], [42, 640]]], { tour: 30, patine: 0 }); p.position.set(x, 0, z); T.push(p); const c = []; for (let i = 0; i <= 24; i++) { const a = i / 24 * 6.28318; c.push([x + Math.cos(a) * 0.15, 0.24, z + Math.sin(a) * 0.15, 0.008]); } T.push(tige(scene, 'repose', c, 8)); for (const a of [0.4, 2.5, 4.6]) T.push(tige(scene, 'rayon', [[x, 0.24, z, 0.006], [x + Math.cos(a) * 0.15, 0.24, z + Math.sin(a) * 0.15, 0.006]], 6)); const q = tourner(scene, 'assise', [[[0, 640], [150, 640]], [[150, 640], [172, 652], [176, 672], [166, 690]], [[166, 690], [90, 698], [0, 700]]], { tour: 40, patine: 0 }); q.position.set(x, 0, z); P.push(q); }
-    poser(fondre(T), mFonte, salle); poser(fondre(P), mCuir, salle);
   }
-  const mCuir = pbr('cuir', '#7a1f22', 0, 0.42);
 
   // palets et ombre de contact
   const mod = fabriquerPalet(scene, pbr, mChrome), ombre0 = MB.CreateGround('contact', { width: 0.084, height: 0.084 }, scene); ombre0.material = soft('contact', radial('r1', 34, 0.70)); ombre0.isVisible = false; ombre0.isPickable = false;
@@ -209,8 +198,8 @@ function buildTable(scene) {
   // lumière
   const sun = new B.DirectionalLight('lampe', new B.Vector3(0.34, -1, -0.30), scene); sun.intensity = 3.4; sun.diffuse = new C3(1, 0.94, 0.84); sun.position.set(-0.6, 3, 0.8); sun.autoCalcShadowZBounds = true;
   const sg = new B.ShadowGenerator(1024, sun); sg.usePercentageCloserFiltering = true; sg.filteringQuality = B.ShadowGenerator.QUALITY_MEDIUM; sg.bias = 0.002; sg.normalBias = 0.002; sg.setDarkness(0.10); scene.environmentIntensity = 1.6; casters.forEach(m => sg.addShadowCaster(m, false));
-  const freeze = on => { root.computeWorldMatrix(true); top.computeWorldMatrix(true); for (const n of [meuble, corps, tabG, tabD]) n.computeWorldMatrix(true); for (const m of fixes) { if (on) { m.computeWorldMatrix(true); m.freezeWorldMatrix(); } else m.unfreezeWorldMatrix(); } };
+  const freeze = on => { root.computeWorldMatrix(true); top.computeWorldMatrix(true); for (const n of [meuble, corps]) n.computeWorldMatrix(true); for (const m of fixes) { if (on) { m.computeWorldMatrix(true); m.freezeWorldMatrix(); } else m.unfreezeWorldMatrix(); } };
   const quality = q => { sg.filteringQuality = q ? B.ShadowGenerator.QUALITY_LOW : B.ShadowGenerator.QUALITY_MEDIUM; sun.shadowEnabled = q < 2; };
   let fige = 0; const ombrer = bouge => { fige = bouge ? 4 : fige - 1; const v = fige > 0 ? 1 : 0, m = sg.getShadowMap(); if (m.refreshRate !== v) m.refreshRate = v; };
-  return { root, top, floor, sun, sg, tabG, bouton, palets, equiper, visee, cible, jetons, marquerJeton, construire, freeze, quality, ombrer, lum, pbr, mats: { mPorc, mNoir }, suspensions: on => { if (lampes.isEnabled(false) !== on) lampes.setEnabled(on); }, lettres: () => { for (const m of corps.getChildMeshes(false)) if (m.material && m.material.redessiner) m.material.redessiner(); pts.forEach(m => m.redessiner()); }, get F() { return F; } };
+  return { root, top, floor, sun, sg, palets, equiper, visee, cible, jetons, marquerJeton, construire, freeze, quality, ombrer, lum, pbr, mats: { mPorc, mNoir }, suspensions: on => { if (lampes.isEnabled(false) !== on) lampes.setEnabled(on); }, lettres: () => { for (const m of corps.getChildMeshes(false)) if (m.material && m.material.redessiner) m.material.redessiner(); pts.forEach(m => m.redessiner()); }, get F() { return F; } };
 }
