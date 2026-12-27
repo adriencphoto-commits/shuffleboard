@@ -8,7 +8,7 @@ class Son {
     this.out = c.createDynamicsCompressor(); this.out.connect(c.destination); const n = c.sampleRate, b = this.noise = c.createBuffer(1, n, n), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
   }
   /* sons enregistrés du dossier sons/ (créés avec ElevenLabs) ; si un fichier manque, le son synthétisé joue à sa place */
-  charger() { this.e = {}; for (const n of ['choc', 'bistrot', 'gagne', 'perdu']) fetch('sons/' + n + '.mp3').then(r => r.ok ? r.arrayBuffer() : null).then(b => b && this.ctx.decodeAudioData(b)).then(b => { if (b) { this.e[n] = b; if (this.charge) this.charge(n); } }).catch(() => { }); }
+  charger() { this.e = {}; for (const n of ['choc', 'bistrot', 'gagne', 'perdu', 'salle-bravo', 'salle-explose', 'salle-oh', 'salle-rires', 'joie', 'contre']) fetch('sons/' + n + '.mp3').then(r => r.ok ? r.arrayBuffer() : null).then(b => b && this.ctx.decodeAudioData(b)).then(b => { if (b) { this.e[n] = b; if (this.charge) this.charge(n); } }).catch(() => { }); }
   jouer(n, o, g = 1, r = 1) { const b = this.e[n], c = this.ctx; if (!b) return false; const s = c.createBufferSource(), a = c.createGain(); s.buffer = b; s.playbackRate.value = r; a.gain.value = g; s.connect(a).connect(o); s.start(); return true; }
   boucle(n) { const c = this.ctx, s = c.createBufferSource(), a = c.createGain(); s.buffer = this.e[n]; s.loop = true; a.gain.value = 0; s.connect(a).connect(this.out); s.start(); return a.gain; }
   charge(n) { if (n === 'bistrot') this.salle = this.boucle(n); }
