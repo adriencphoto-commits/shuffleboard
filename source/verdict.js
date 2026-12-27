@@ -55,6 +55,8 @@ const Verdict = {
   },
   // f prêt à l'emploi pour un son { e, ctx, jouer }
   par(snd, sortie, k = 1) { return (n, v, x, d) => { if (!snd.e || !snd.e[n]) return false; setTimeout(() => snd.jouer(n, sortie(), v * k, x), d * 1000); return true; }; },
+  // une des musiques de fin présentes : base, base2, base3, sans reprendre la dernière
+  musique(snd, base) { return this.tirer('z' + base, [base, base + 2, base + 3].filter(n => snd.e && snd.e[n])) || base; },
   // joue la réaction ; f(son, volume, vitesse, délai) rend false si le fichier manque
   salle(f, table) {
     const r = this.r; if (!r) return false; const S = (table || this.SALLE)[r.d], g = { remonte: 'serre', longue: 'serre', record: 'serre' }[r.g] || r.g; let ok = false;

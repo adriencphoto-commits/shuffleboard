@@ -8,7 +8,7 @@ class Son {
     this.out = c.createDynamicsCompressor(); this.out.connect(c.destination); const n = c.sampleRate, b = this.noise = c.createBuffer(1, n, n), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
   }
   /* sons enregistrés du dossier sons/ (créés avec ElevenLabs) ; si un fichier manque, le son synthétisé joue à sa place */
-  charger() { this.e = {}; for (const n of ['choc', 'bistrot', 'gagne', 'perdu', 'salle-bravo', 'salle-explose', 'salle-oh', 'salle-rires', 'joie', 'contre']) fetch('sons/' + n + '.mp3').then(r => r.ok ? r.arrayBuffer() : null).then(b => b && this.ctx.decodeAudioData(b)).then(b => { if (b) { this.e[n] = b; if (this.charge) this.charge(n); } }).catch(() => { }); }
+  charger() { this.e = {}; for (const n of ['choc', 'bistrot', 'gagne', 'gagne2', 'perdu', 'perdu2', 'salle-bravo', 'salle-explose', 'salle-oh', 'salle-rires', 'joie', 'contre']) fetch('sons/' + n + '.mp3').then(r => r.ok ? r.arrayBuffer() : null).then(b => b && this.ctx.decodeAudioData(b)).then(b => { if (b) { this.e[n] = b; if (this.charge) this.charge(n); } }).catch(() => { }); }
   jouer(n, o, g = 1, r = 1) { const b = this.e[n], c = this.ctx; if (!b) return false; const s = c.createBufferSource(), a = c.createGain(); s.buffer = b; s.playbackRate.value = r; a.gain.value = g; s.connect(a).connect(o); s.start(); return true; }
   boucle(n) { const c = this.ctx, s = c.createBufferSource(), a = c.createGain(); s.buffer = this.e[n]; s.loop = true; a.gain.value = 0; s.connect(a).connect(this.out); s.start(); return a.gain; }
   charge(n) { if (n === 'bistrot') this.salle = this.boucle(n); }
@@ -33,5 +33,5 @@ class Son {
   point(v, n) { if (this.ok) { const p = this.lieu(v); this.tone(p, 523 * Math.pow(1.1225, n * 2), 0.35, 0.24, 'triangle'); this.tone(p, 1046 * Math.pow(1.1225, n * 2), 0.22, 0.08); } }
   cloche(v) { if (!this.ok) return; const p = this.lieu(v); this.burst(p, 3000, 1, 0.012, 0.4); for (const [f, a, d] of [[2093, 0.22, 1.9], [2101, 0.14, 1.7], [4310, 0.10, 1.1], [6580, 0.06, 0.6], [1046, 0.05, 0.9]]) this.tone(p, f, d, a); }
   tick(hi) { if (this.ok) this.tone(this.out, hi ? 1180 : 820, 0.05, 0.06, 'triangle'); }
-  final(q) { if (this.ok && !(q < 2 && this.jouer(q ? 'perdu' : 'gagne', this.out, 0.8))) (q === 0 ? [392, 494, 587, 784] : q === 1 ? [392, 349, 311, 262] : [392, 440, 392, 440]).forEach((f, i) => this.tone(this.out, f, 0.4, 0.13, 'triangle', 0, i * 0.14)); }
+  final(q) { if (this.ok && !(q < 2 && this.jouer(Verdict.musique(this, q ? 'perdu' : 'gagne'), this.out, 0.8))) (q === 0 ? [392, 494, 587, 784] : q === 1 ? [392, 349, 311, 262] : [392, 440, 392, 440]).forEach((f, i) => this.tone(this.out, f, 0.4, 0.13, 'triangle', 0, i * 0.14)); }
 }
