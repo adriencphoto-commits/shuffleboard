@@ -6,7 +6,7 @@
    deux appareils partis du même lancer arrivent au même endroit.
    ============================================================ */
 function MOTEUR() {
-  const R = 0.0294, H = 0.0215, PAS = 1 / 480, CHOC = 0.88, FROT = 0.10, ZONE = 0.152, DEPART = 0.70; // rayon et hauteur d'un palet, ligne de lancer
+  const R = 0.0294, H = 0.0215, PAS = 1 / 480, CHOC = 0.88, FROT = 0.10, ZONE = 0.152 /* profondeur des zones 4, 3 et 2 */, DEPART = 0.70; // rayon et hauteur d'un palet, ligne de lancer
   // L : longueur, W : largeur, ligne : distance entre le bout et la ligne qui ouvre la zone à 1 point
   const FORMATS = { salon: { L: 2.74, W: 0.42, ligne: 0.80 }, cafe: { L: 3.66, W: 0.46, ligne: 1.10 }, tournoi: { L: 6.70, W: 0.508, ligne: 1.83 } };
   const GLISSE = { lente: 0.42, normale: 0.30, rapide: 0.21 }; // ralentissement de la cire
@@ -53,7 +53,7 @@ function MOTEUR() {
   /* ---------- comptage ---------- */
   function valeur(p, F, sus) { // un palet à cheval sur une ligne prend la zone la plus basse
     if (p.etat !== TABLE) return 0; const L = F.L; if (p.u > L - R) return sus; const b = p.u - R;
-    return b >= L - ZONE ? 3 : b >= L - 2 * ZONE ? 2 : b >= L - F.ligne ? 1 : 0;
+    return b >= L - ZONE ? 4 : b >= L - 2 * ZONE ? 3 : b >= L - 3 * ZONE ? 2 : b >= L - F.ligne ? 1 : 0;
   }
   function compter(P, F, sus) { // seul le camp du palet le plus loin marque, avec ses palets placés devant le meilleur palet adverse
     const max = [-1, -1]; for (const p of P) if (p.etat === TABLE && valeur(p, F, sus) > 0 && p.u > max[p.eq]) max[p.eq] = p.u;
@@ -81,7 +81,7 @@ function MOTEUR() {
   }
   // où va ce lancer : arrêt, premier palet touché, ou chute
   function prevision(P, i, t, F, a) {
-    const Q = copie(P), p = Q[i], E = []; Object.assign(p, { etat: TABLE, w: 0 }, t); for (let n = 0; n < 9600; n++) { const x = p.x, u = p.u, b = pas(Q, F, a, E); if (E.length) return { k: E[0].k, x, u }; if (!b) break; } return { k: 'stop', x: p.x, u: p.u, val: valeur(p, F, 4) };
+    const Q = copie(P), p = Q[i], E = []; Object.assign(p, { etat: TABLE, w: 0 }, t); for (let n = 0; n < 9600; n++) { const x = p.x, u = p.u, b = pas(Q, F, a, E); if (E.length) return { k: E[0].k, x, u }; if (!b) break; } return { k: 'stop', x: p.x, u: p.u, val: valeur(p, F, 5) };
   }
 
   /* ---------- les habitués ----------

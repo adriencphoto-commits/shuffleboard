@@ -10,16 +10,16 @@ const OPTIONS = [
   { k: 'format', label: 'Longueur de la table', v: [['salon', '2,7 m'], ['cafe', '3,7 m'], ['tournoi', '6,7 m']] },
   { k: 'aide', label: 'Aide au lancer', v: [[2, 'Forte'], [1, 'Légère'], [0, 'Aucune']] },
   { k: 'glisse', label: 'Glisse', v: [['lente', 'Lente'], ['normale', 'Normale'], ['rapide', 'Rapide']] },
-  { k: 'sus', label: 'Palet suspendu au bord', v: [[4, '4 points'], [3, '3 points']] },
+  { k: 'sus', label: 'Palet suspendu au bord', v: [[5, '5 points'], [4, '4 points']] },
   { k: 'visee', label: 'Ligne de visée', v: [[true, 'Oui'], [false, 'Non']] },
-  { k: 'ralenti', label: 'Ralenti sur les chocs', v: [[true, 'Oui'], [false, 'Non']] },
+  { k: 'ralenti', label: 'Ralenti au bord', v: [[true, 'Oui'], [false, 'Non']] },
   { k: 'ecoute', label: 'Entendre ton ami', v: [[true, 'Oui'], [false, 'Non']], duo: true },
   { k: 'gfx', label: 'Affichage', v: [['auto', 'Auto'], ['fluide', 'Fluide'], ['beau', 'Beau']] },
   { k: 'sound', label: 'Son', v: [[true, 'Oui'], [false, 'Non']] },
 ], REGLES = ['points', 'format', 'glisse', 'sus'], AVANT = ['level', 'style', 'points', 'format']; // règles fixées au début d'un match ; choix faits avant de jouer
-const cfg = { level: 1, style: 'neutre', points: 11, format: 'cafe', aide: 2, glisse: 'normale', sus: 4, visee: true, ralenti: true, ecoute: true, gfx: 'auto', sound: true };
+const cfg = { level: 1, style: 'neutre', points: 11, format: 'cafe', aide: 2, glisse: 'normale', sus: 5, visee: true, ralenti: true, ecoute: true, gfx: 'auto', sound: true };
 const garde = (k, v) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } }, relis = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
-{ const s = relis('shuffleboard-reglages') || {}; for (const o of OPTIONS) if (o.v.some(v => v[0] === s[o.k])) cfg[o.k] = s[o.k]; }
+{ const s = relis('shuffleboard-reglages') || {}; for (const o of OPTIONS) if (o.v.some(v => v[0] === s[o.k]) && (o.k !== 'sus' || s.zones === 4)) cfg[o.k] = s[o.k]; } // un réglage d'avant la quatrième zone ne vaut plus pour le bord
 
 const $ = id => document.getElementById(id), V3 = BABYLON.Vector3, Q4 = BABYLON.Quaternion;
 const canvas = $('vue'), DPR = window.devicePixelRatio || 1, BASE = 1 / Math.min(matchMedia('(pointer:coarse)').matches ? 1.8 : 2, DPR);
@@ -39,7 +39,7 @@ const net = new Net(() => etat()), voix = new Voice(net), nomAmi = min => (net.a
 const carnet = { manches: [0, 0], table: '', sus: [0, 0], tombes: [0, 0], belle: [0, 0] };
 
 /* ---------- réglages ---------- */
-function apply() { snd.on = cfg.sound; voix.setHear(cfg.ecoute); garde('shuffleboard-reglages', cfg); }
+function apply() { snd.on = cfg.sound; voix.setHear(cfg.ecoute); garde('shuffleboard-reglages', { ...cfg, zones: 4 }); }
 const enMatch = () => partie.etat === 'jeu';
 const options = () => OPTIONS.filter(o => (!o.duo || net.on) && !(net.on && ['level', 'style'].includes(o.k)) && !(REGLES.includes(o.k) && (enMatch() || net.on && !net.host)));
 function setOpt(k, v) {
@@ -108,7 +108,8 @@ function animer(dt) {
     if (v.c) { bouge = true; chuter(v, dt); montrer(v); continue; }
     if (v.a) { bouge = true; const a = v.a; a.t += dt; const k = clamp(a.t / a.d, 0, 1), u = k * k * (3 - 2 * k); v.x = a.x0 + (a.x1 - a.x0) * u; v.z = a.z0 + (a.z1 - a.z0) * u; v.y = a.y0 + (a.y1 - a.y0) * u + a.h * Math.sin(Math.PI * u); v.th = a.th0 * (1 - u); if (k >= 1) { v.a = null; a.fin && a.fin(); } montrer(v); continue; }
     if (v.tenu) { bouge = true; montrer(v); continue; }
-    if (p.etat === TABLE && (v.x !== p.x || v.z !== -p.u || p.w)) { bouge = true; v.x = p.x; v.z = -p.u; v.y = 0; montrer(v); }
+    const re = partie.phase === 'glisse' ? Math.min(acc, M.PAS) : 0, x = p.x + p.vx * re, z = -(p.u + p.vu * re); // entre deux pas de calcul, pour un mouvement régulier à 60, 72 ou 90 images
+    if (p.etat === TABLE && (v.x !== x || v.z !== z || p.w)) { bouge = true; v.x = x; v.z = z; v.y = 0; montrer(v); }
   }
   table.ombrer(bouge || state === 'placement');
 }
@@ -117,8 +118,8 @@ function animer(dt) {
    DÉROULÉ
    ============================================================ */
 const actif = () => vis[partie.n], aMoi = () => state === 'jeu' && partie.etat === 'jeu' && partie.phase === 'vise' && mien(partie.n) && !choix && (!net.on || net.live);
-const film = { lent: 0, vite: false, coeur: false, suivi: null };
-function vider() { cerveau.g = null; partie.phase = ''; film.suivi = null; film.bout = false; snd.glisse(null, 0); gants.arreter(); prise = null; fermerChoix(); for (const v of vis) { v.tenu = ''; v.a = v.c = null; v.th = 0; } table.jetons.forEach(j => { j.isVisible = false; }); film.lent = 0; film.vite = false; loin = false; attenteTir = null; clearTimeout(finir.h); }
+const film = { k: 1, vite: false, coeur: false, suivi: null };
+function vider() { cerveau.g = null; partie.phase = ''; film.suivi = null; film.bout = false; snd.glisse(null, 0); gants.arreter(); prise = null; fermerChoix(); for (const v of vis) { v.tenu = ''; v.a = v.c = null; v.th = 0; } table.jetons.forEach(j => { j.isVisible = false; }); film.k = 1; film.vite = false; loin = false; attenteTir = null; clearTimeout(finir.h); }
 const motFin = () => over === null ? '' : Verdict.r ? Verdict.r.mot : ['Gagné !', 'Perdu'][over];
 function nouvelle(mode, camp, un, r) { Verdict.raz();
   vider(); const P = partie; P.etat = 'idle'; regler(r); Object.assign(P, { mode, camp, un, s: [0, 0], manche: 1, etat: 'jeu', compte: null, der: null }); over = null; carnet.sus = [0, 0]; carnet.tombes = [0, 0]; carnet.belle = [0, 0]; $('jeu').classList.toggle('seul', mode === 'serie'); camper(); nouvelleManche();
@@ -140,16 +141,22 @@ const cerveau = {
   penser() { if (!this.g) return; const t = performance.now(); while (performance.now() - t < (xrOn ? 2 : 4)) { const q = this.g.next(); if (q.done) { this.g = null; this.r = q.value; return; } } },
 };
 function lancer(i, t) { // t : { x, u, vx, vu, w }
-  const P = partie, p = P.P[i], v = vis[i]; v.tenu = ''; v.a = v.c = null; v.th = 0; Object.assign(p, t, { etat: TABLE }); v.x = p.x; v.y = 0; v.z = -p.u; P.der = { i, v: Math.hypot(t.vx, t.vu) }; P.avant = P.P.map(q => q.etat); film.suivi = i; film.coeur = false; film.lent = 0; acc = 0; ficher(''); phase('glisse'); snd.pose(monde(v), 0.35);
+  const P = partie, p = P.P[i], v = vis[i]; v.tenu = ''; v.a = v.c = null; v.th = 0; Object.assign(p, t, { etat: TABLE }); v.x = p.x; v.y = 0; v.z = -p.u; P.der = { i, v: Math.hypot(t.vx, t.vu) }; P.avant = P.P.map(q => q.etat); film.suivi = i; film.coeur = false; film.k = 1; acc = 0; ficher(''); phase('glisse'); snd.pose(monde(v), 0.35);
 }
 let acc = 0; const EV = [];
+/* Le ralenti au bord. Il s'installe en douceur pour un palet seul qui finit au ras du bout, et tient jusqu'à l'arrêt :
+   si le temps repartait en cours de glisse, les palets sembleraient accélérer tout seuls. Pas de ralenti sur un choc, pour la même raison. */
+function suspense(dt) {
+  if (!cfg.ralenti || CALME.matches || state === 'accueil' || film.vite) return; const L = F().L, Q = partie.P.filter(p => p.etat === TABLE && (p.vx || p.vu));
+  if (!film.coeur && Q.length === 1 && Q[0].u > L - 0.28 && Q[0].vu > 0) { const p = Q[0], v = Math.hypot(p.vx, p.vu), fin = p.u + p.vu * v / (2 * cire()); if (v > 0.012 && fin > L - 0.045 && fin < L + 0.03) { film.coeur = true; snd.coeur(); setTimeout(() => partie.phase === 'glisse' && snd.coeur(), 750); } }
+  if (film.coeur) film.k = Math.max(0.5, film.k - dt * 1.6);
+}
 function glisse(dt) {
-  const P = partie, L = F().L; let k = film.vite && !net.on ? 3 : 1;
-  if (cfg.ralenti && !CALME.matches && state !== 'accueil' && !film.vite) { if (film.lent > 0) { film.lent -= dt; k = 0.32; } else { let s = false; for (const p of P.P) if (p.etat === TABLE && p.u > L - 0.28) { const v = Math.hypot(p.vx, p.vu), fin = p.u + (p.vu > 0 ? p.vu * v / (2 * cire()) : 0); if (v > 0.012 && fin > L - 0.045 && fin < L + 0.03) s = true; } if (s) { k = 0.5; if (!film.coeur) { film.coeur = true; snd.coeur(); setTimeout(() => partie.phase === 'glisse' && snd.coeur(), 750); } } } }
+  const P = partie; suspense(dt); const k = film.vite && !net.on ? 3 : film.k;
   acc += dt * k; let b = true; EV.length = 0; while (acc >= M.PAS && b) { acc -= M.PAS; b = M.pas(P.P, F(), cire(), EV); }
   let vm = 0, q = null; P.P.forEach((p, i) => { if (p.etat === TABLE) { const v = Math.hypot(p.vx, p.vu); if (v > vm) { vm = v; q = vis[i]; } } }); snd.glisse(q && monde(q), state === 'accueil' ? 0 : vm * k);
-  for (const e of EV) if (e.k === 'choc') { if (state !== 'accueil') { snd.choc(V(e.x, H / 2, -e.u), e.v); pulseAll(Math.min(0.8, 0.15 + e.v * 0.4), 20); if (e.v > 0.3) vibre(12); } if (e.v > 0.45 && film.lent <= 0 && !film.deja) { film.lent = 0.42; film.deja = true; } } else basculer(e.i, e);
-  if (!b && !vis.some(v => v.c) && P.t > 0.25) { film.deja = false; snd.glisse(null, 0); repos(); }
+  for (const e of EV) if (e.k === 'choc') { if (state !== 'accueil') { snd.choc(V(e.x, H / 2, -e.u), e.v); pulseAll(Math.min(0.8, 0.15 + e.v * 0.4), 20); if (e.v > 0.3) vibre(12); } } else basculer(e.i, e);
+  if (!b && !vis.some(v => v.c) && P.t > 0.25) { snd.glisse(null, 0); repos(); }
 }
 function repos() { // tout est arrêté : on regarde ce que le lancer a donné
   const P = partie, i = P.n, p = P.P[i], v = vis[i], eq = p.eq, moi = mien(i), autres = P.P.filter((q, k) => k !== i && P.avant[k] === TABLE && q.etat === TOMBE), chasse = autres.filter(q => q.eq !== eq).length; P.P.forEach((q, k) => { if (P.avant[k] !== TOMBE && q.etat === TOMBE) carnet.tombes[q.eq]++; });
@@ -158,7 +165,7 @@ function repos() { // tout est arrêté : on regarde ce que le lancer a donné
   if (state === 'jeu') {
     const c = moi ? COL.mint : COL.rose, r = k => moi ? replique('subit', 0.35) : replique(k);
     if (sus) { say('Suspendu !', moi || net.on || P.mode !== 'solo' ? pluriel(P.r.sus, 'point') + ' s’il tient' : r('beau'), 1.7, c); pulseAll(0.5, 80); } else if (chasse && P.mode !== 'serie') say(chasse > 1 ? 'Double chasse !' : 'Chassé !', r('chasse'), 1.5, c);
-    else if (court) say('Trop court', 'il n’a pas passé la ligne', 1.6, moi ? COL.rose : EMAIL.creme); else if (p.etat === TOMBE) say(moi ? 'Tombé' : who(), moi ? Math.abs(p.x) > F().W / 2 ? 'par le côté' : 'un peu trop fort' : replique('rate', 1) || 'tombé', 1.3, moi ? COL.rose : EMAIL.creme); else if (val === 3) say('Trois !', moi ? `à ${Math.max(1, Math.round((F().L - p.u - R) * 100))} cm du bord` : r('beau'), 1.3, c);
+    else if (court) say('Trop court', 'il n’a pas passé la ligne', 1.6, moi ? COL.rose : EMAIL.creme); else if (p.etat === TOMBE) say(moi ? 'Tombé' : who(), moi ? Math.abs(p.x) > F().W / 2 ? 'par le côté' : 'un peu trop fort' : replique('rate', 1) || 'tombé', 1.3, moi ? COL.rose : EMAIL.creme); else if (val === 4) say('Quatre !', moi ? `à ${Math.max(1, Math.round((F().L - p.u - R) * 100))} cm du bord` : r('beau'), 1.3, c);
     else if (moi && val === 0) say('Un peu court', '', 1.0, EMAIL.creme);
   }
 }
@@ -177,7 +184,7 @@ function conclure() {
   if (P.mode === 'serie') return finir(0); if (P.mode === 'demo') { if (Math.max(...P.s) >= 15) P.s = [0, 0]; } else if (c.eq >= 0 && P.s[c.eq] >= P.r.points) return finir(c.eq);
   P.un = c.eq >= 0 ? c.eq : 1 - P.un; P.manche++; nouvelleManche(); if (state === 'jeu' && P.mode !== 'demo') say(`Manche ${P.manche}`, mien(0) ? 'tu lances le premier' : `${who()} lance le premier`, 1.5, EMAIL.creme);
 }
-const cleRecord = r => r.format + '-' + r.glisse + '-' + r.sus, records = () => relis('shuffleboard-records') || {};
+const cleRecord = r => 'z4-' + r.format + '-' + r.glisse + '-' + r.sus, records = () => relis('shuffleboard-records') || {};
 const reagir = () => setTimeout(() => { if (snd.ok) Verdict.salle(Verdict.par(snd, () => snd.out, 0.7)); }, 600); // la salle réagit
 function finir(eq) {
   const P = partie; P.etat = 'fini'; phase('fini'); over = eq === P.camp ? 0 : 1; garde('shuffleboard-partie', null); table.jetons.forEach(j => { j.isVisible = false; });
@@ -281,7 +288,7 @@ function reprendreSauvee() { const q = relis('shuffleboard-partie'); if (!q) ret
 function pause() { if (state === 'jeu') { if (choix) fermerChoix(); toMenu(); } }
 function home() { guide(false); taire(); eveil(false); hidePanel(); snd.glisse(null, 0); clearTimeout(finir.h); if (vue === 'reglages' || vue === 'regles') vue = 'accueil'; if (net.on) { state = 'menu'; drawDom(); return; } state = 'accueil'; if (!xrOn) { table.freeze(false); table.root.position.setAll(0); table.root.rotation.y = 0; table.freeze(true); } montrerDemo(); drawDom(); }
 const bilan = () => { const P = partie, c = P.mode === 'serie' ? 0 : P.camp; if (P.mode === 'serie') return [['Total', pluriel(P.s[0], 'point')], ['Record', pluriel(P.record || 0, 'point')], ['Suspendus au bord', `${carnet.sus[0] + carnet.sus[1]}`], ['Tombés', `${carnet.tombes[0] + carnet.tombes[1]}`]]; const [a, b] = carnet.manches; return [['Manches', `${P.manche}`], ['Ta plus belle manche', pluriel(carnet.belle[c], 'point')], ['Suspendus au bord', `${carnet.sus[c]} contre ${carnet.sus[1 - c]}`], ['Palets tombés', `${carnet.tombes[c]} contre ${carnet.tombes[1 - c]}`], ...(a + b > 1 ? [['Parties', `${a} à ${b}`]] : [])]; };
-const LOIS = () => [['Quatre palets chacun', 'On lance à tour de rôle, tous du même bout.'], ['Le plus loin marque', 'Seul le camp du palet le plus proche du bout compte ses points, avec ses palets placés devant ceux de l’autre.'], ['1, 2 ou 3 points', 'Un palet à cheval sur une ligne prend la zone la plus basse.'], [`Suspendu, ${partie.r.sus} points`, 'S’il dépasse du bout de la planche sans tomber.'], ['Trop court ou tombé', 'Il quitte la planche. Tu peux aussi y pousser ceux de l’autre.']];
+const LOIS = () => [['Quatre palets chacun', 'On lance à tour de rôle, tous du même bout.'], ['Le plus loin marque', 'Seul le camp du palet le plus proche du bout compte ses points, avec ses palets placés devant ceux de l’autre.'], ['De 1 à 4 points', 'Un palet à cheval sur une ligne prend la zone la plus basse.'], [`Suspendu, ${partie.r.sus} points`, 'S’il dépasse du bout de la planche sans tomber.'], ['Trop court ou tombé', 'Il quitte la planche. Tu peux aussi y pousser ceux de l’autre.']];
 
 /* ============================================================
    MANETTES ET MAINS : on saisit le palet, on le pousse, on ouvre.
@@ -363,9 +370,9 @@ function backdrop(P) { const g = P.g; g.clearRect(0, 0, P.pw, P.ph); rr(g, 3, 3,
 /* Le bout de la table vu de dessus, pour l'écran et pour l'ardoise. */
 function dessinerCarte(g, x, y, w, h) {
   const f = F(), prof = 0.80, larg = f.W + 2 * RIGOLE, k = Math.min(w / larg, h / (prof + RIGOLE)), X = x + (w - larg * k) / 2, Y = y + (h - (prof + RIGOLE) * k) / 2, px = v => X + (v + larg / 2) * k, py = u => Y + (f.L + RIGOLE - u) * k; g.save(); rr(g, X, Y, larg * k, (prof + RIGOLE) * k, 10); g.clip();
-  g.fillStyle = '#143a29'; g.fillRect(X, Y, larg * k, (prof + RIGOLE) * k); g.fillStyle = '#dcb473'; g.fillRect(px(-f.W / 2), py(f.L), f.W * k, (prof + RIGOLE) * k); g.fillStyle = 'rgba(22,69,47,.20)'; g.fillRect(px(-f.W / 2), py(f.L), f.W * k, M.ZONE * k); g.fillStyle = 'rgba(179,38,46,.16)'; g.fillRect(px(-f.W / 2), py(f.L - M.ZONE), f.W * k, M.ZONE * k);
-  g.fillStyle = '#4a2410'; for (const u of [M.ZONE, 2 * M.ZONE]) g.fillRect(px(-f.W / 2), py(f.L - u) - 1, f.W * k, 2); if (f.ligne <= prof) { g.fillStyle = '#b3262e'; g.fillRect(px(-f.W / 2), py(f.L - f.ligne) - 2, f.W * k, 3); }
-  for (const [s, u] of [['3', M.ZONE / 2], ['2', M.ZONE * 1.5], ['1', M.ZONE * 2 + 0.17]]) text(g, s, px(0), py(f.L - u) + 1, 0.085 * k, 400, 'rgba(74,36,16,.55)', 'center', AFFICHE);
+  g.fillStyle = '#143a29'; g.fillRect(X, Y, larg * k, (prof + RIGOLE) * k); g.fillStyle = '#dcb473'; g.fillRect(px(-f.W / 2), py(f.L), f.W * k, (prof + RIGOLE) * k); ['rgba(22,69,47,.20)', 'rgba(179,38,46,.16)', 'rgba(201,140,30,.22)'].forEach((c, i) => { g.fillStyle = c; g.fillRect(px(-f.W / 2), py(f.L - i * M.ZONE), f.W * k, M.ZONE * k); });
+  g.fillStyle = '#4a2410'; for (const u of [1, 2, 3]) g.fillRect(px(-f.W / 2), py(f.L - u * M.ZONE) - 1, f.W * k, 2); if (f.ligne <= prof) { g.fillStyle = '#b3262e'; g.fillRect(px(-f.W / 2), py(f.L - f.ligne) - 2, f.W * k, 3); }
+  for (const [s, u] of [['4', 0.5], ['3', 1.5], ['2', 2.5], ['1', 4]]) text(g, s, px(0), py(f.L - u * M.ZONE) + 1, 0.085 * k, 400, 'rgba(74,36,16,.55)', 'center', AFFICHE);
   partie.P.forEach((p, i) => { const v = vis[i], u = -v.z; if (p.etat === RESERVE || u < f.L - prof - R) return; g.globalAlpha = p.etat === TOMBE ? 0.45 : 1; g.beginPath(); g.arc(px(v.x), py(u), R * k, 0, 7); g.fillStyle = '#f2f3f5'; g.fill(); g.beginPath(); g.arc(px(v.x), py(u), R * k * 0.80, 0, 7); g.fillStyle = EQUIPE[p.eq].hex; g.fill(); if (p.eq) { g.beginPath(); g.arc(px(v.x), py(u), R * k * 0.40, 0, 7); g.lineWidth = Math.max(1.5, R * k * 0.17); g.strokeStyle = '#f4ecd8'; g.stroke(); } else { g.beginPath(); g.arc(px(v.x), py(u), R * k * 0.30, 0, 7); g.fillStyle = '#f4ecd8'; g.fill(); } g.globalAlpha = 1; });
   if (viseG && cfg.aide > 0 && VISE.vue) { const w = VISE.vue, X1 = px(w.x), Y1 = py(w.u); g.beginPath(); g.arc(X1, Y1, R * k, 0, 7); g.fillStyle = w.k === 'chute' ? 'rgba(179,38,46,.45)' : 'rgba(255,255,255,.65)'; g.fill(); g.lineWidth = 4; g.strokeStyle = w.k === 'chute' ? '#7a1f22' : EQUIPE[equipe(partie.n)].hex; g.stroke(); }
   g.restore();
