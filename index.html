@@ -744,7 +744,7 @@ class Son {
    refont la même glisse ; les gestes passent par un canal rapide.
    ============================================================ */
 const PEER_LIB = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js';
-const VERSION = +'202612281128' || 1, KEEP = 180000;
+const VERSION = +'202612282338' || 1, KEEP = 180000;
 const PREFIX = 'ludaro-shuffleboard-v1-', PK = 30;
 
 /* Trop de codes faux : on attend 5 minutes, puis 10, 20… une heure au plus. Le compte est commun aux jeux du site. */
@@ -1744,7 +1744,7 @@ $('arriere').onclick = () => { if (vue === 'reglages') vue = avant === 'reglages
 $('ar').onclick = enterAR; $('essai').onclick = () => play(state === 'menu' && partie.etat === 'jeu', state === 'menu' ? undefined : vue === 'serie' ? 'serie' : 'solo'); $('pause').onclick = pause; $('retour').onclick = () => { vue = 'accueil'; home(); }; $('changer').onclick = () => { vue = partie.mode === 'serie' ? 'serie' : 'solo'; home(); }; $('abandon').onclick = abandonner;
 addEventListener('keydown', e => { if (e.key === 'Escape') { if (!$('guide').hidden) guide(false); else if (loin) { loin = false; drawHud(); } else pause(); } });
 addEventListener('resize', () => { engine.resize(); vueC.k = ''; }); addEventListener('pagehide', () => { sauver(); });
-(async () => { let ok = false; try { ok = !!navigator.xr && await navigator.xr.isSessionSupported('immersive-ar'); } catch (e) { } arOk = ok; drawDom(); if (ok) setTimeout(() => { if (!mesMains.mains) mesMains.creer(); }, 900); })(); // les gants sont prêts avant d'entrer en AR
+(async () => { let ok = false; try { ok = !!navigator.xr && !(/Android|iPhone/.test(navigator.userAgent) && /Mobile/.test(navigator.userAgent) && !/Oculus|Quest|Pico/i.test(navigator.userAgent)) && await navigator.xr.isSessionSupported('immersive-ar'); } catch (e) { } arOk = ok; drawDom(); if (ok) setTimeout(() => { if (!mesMains.mains) mesMains.creer(); }, 900); })(); // les gants sont prêts avant d'entrer en AR
 montrerDemo(); placerArdoise(); drawDom(); table.freeze(true); startQuality(); engine.runRenderLoop(() => scene.render());
 if (document.fonts) Promise.all([document.fonts.load('40px "Abril Fatface"'), document.fonts.load('40px Jost'), document.fonts.load('600 40px Jost')]).then(() => { table.lettres(); boardDirty = true; });
 $('charge').remove();
