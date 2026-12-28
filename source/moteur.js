@@ -9,7 +9,7 @@ function MOTEUR() {
   const R = 0.0294, H = 0.0215, PAS = 1 / 480, CHOC = 0.88, FROT = 0.10, ZONE = 0.152 /* profondeur des zones 4, 3 et 2 */, DEPART = 0.70; // rayon et hauteur d'un palet, ligne de lancer
   // L : longueur, W : largeur, ligne : distance entre le bout et la ligne qui ouvre la zone à 1 point
   const FORMATS = { salon: { L: 2.74, W: 0.42, ligne: 0.80 }, cafe: { L: 3.66, W: 0.46, ligne: 1.10 }, tournoi: { L: 6.70, W: 0.508, ligne: 1.83 } };
-  const GLISSE = { lente: 0.42, normale: 0.30, rapide: 0.21 }; // ralentissement de la cire
+  const GLISSE = { lente: 0.42, normale: 0.265, rapide: 0.21 }; // ralentissement de la cire
   const RESERVE = 0, TABLE = 1, TOMBE = 2;
   const palet = eq => ({ eq, x: 0, u: 0, vx: 0, vu: 0, w: 0, a: 0, etat: RESERVE });
   const copie = P => P.map(p => ({ ...p }));
