@@ -219,7 +219,7 @@ PIED = r"""<style>#langue{position:fixed;z-index:30;top:calc(12px + env(safe-are
     b.style.right = r.left > innerWidth / 2 ? innerWidth - r.left + 8 + 'px' : '';
     b.style.background = s.backgroundColor; b.style.color = s.color; b.style.borderColor = s.borderTopColor;
   };
-  if (!lien) document.querySelector('header').append(b); else document.body.append(b);
+  if (!lien) (document.querySelector('header') || document.body).append(b); else document.body.append(b);
   document.body.append(d);
   if (lien) { placer(); new ResizeObserver(placer).observe(lien); addEventListener('resize', placer); const o = new MutationObserver(placer); o.observe(document.body, { attributes: true, attributeFilter: ['data-etat'] }); if (entree) o.observe(entree, { attributes: true, attributeFilter: ['hidden'] }); }
 }
