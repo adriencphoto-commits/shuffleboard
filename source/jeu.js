@@ -103,6 +103,7 @@ function ecarter() { const L = vis.filter((v, i) => partie.P[i] && partie.P[i].e
 let bouge = false; const monde = v => V(v.x, v.y + H / 2, v.z);
 function V(x, y, z) { return V3.TransformCoordinates(new V3(x, y, z), table.top.getWorldMatrix()); }
 function animer(dt) {
+  if (FINALE.on) { FINALE.maj(dt); return table.ombrer(true); }
   bouge = gants.occupe; for (const v of vis) {
     const p = partie.P[v.i]; if (!p) continue;
     if (v.c) { bouge = true; chuter(v, dt); montrer(v); continue; }
@@ -190,7 +191,7 @@ function finir(eq) {
   const P = partie; P.etat = 'fini'; phase('fini'); over = eq === P.camp ? 0 : 1; garde('shuffleboard-partie', null); table.jetons.forEach(j => { j.isVisible = false; });
   if (P.mode === 'serie') { const R0 = records(), k = cleRecord(P.r), av = R0[k] || 0; P.record = Math.max(av, P.s[0]); P.battu = P.s[0] > av; if (P.battu) { R0[k] = P.s[0]; garde('shuffleboard-records', R0); } say(P.battu ? 'Nouveau record !' : pluriel(P.s[0], 'point'), P.battu ? pluriel(P.s[0], 'point') + ' sur la série' : `ton record est à ${av}`, 2.6); snd.final(P.battu ? 0 : 2); if (P.battu) { Verdict.rendre({ d: 0, genre: 'record' }); reagir(); } }
   else { const id = net.on ? 'duo' + net.code : cfg.style + cfg.level; if (carnet.table !== id) { carnet.table = id; carnet.manches = [0, 0]; } carnet.manches[over]++; const R = Verdict.rendre({ d: over, moi: P.s[P.camp], lui: P.s[1 - P.camp], style: cfg.style, sansDit: net.on, nom: who() }); say(R.mot, R.cite || R.phrase, 3, over ? COL.rose : COL.mint); snd.final(over); reagir(); if (net.on) net.save(); }
-  pulseAll(0.6, 150); drawDom(); clearTimeout(finir.h); finir.h = setTimeout(() => { if (state === 'jeu' && P.etat === 'fini') toMenu(); }, 2800);
+  pulseAll(0.6, 150); drawDom(); clearTimeout(finir.h); const scene3D = P.mode !== 'serie' || P.battu; finir.h = setTimeout(() => { if (state !== 'jeu' || P.etat !== 'fini') return; scene3D ? FINALE.jouer(over === 0 || P.mode === 'serie', toMenu) : toMenu(); }, scene3D ? 900 : 2800);
 }
 
 /* ---------- le geste de l'adversaire ---------- */
@@ -448,7 +449,7 @@ function pointPanel() {
 const flat = { id: null };
 function solSous(x, y) { const r = canvas.getBoundingClientRect(), q = scene.createPickingRay(x - r.left, y - r.top, BABYLON.Matrix.IdentityReadOnly, cam), o = versPlateau(q.origin, _o), d = versPlateau(q.direction, _d, true), t = -o.y / d.y; return d.y < -1e-3 && t > 0 ? [o.x + d.x * t, -(o.z + d.z * t)] : null; }
 canvas.addEventListener('pointerdown', e => {
-  if (xrOn || state !== 'jeu' || choix || flat.id !== null) return; ficher('');
+  if (!xrOn && state === 'jeu' && FINALE.on) return FINALE.passer(); if (xrOn || state !== 'jeu' || choix || flat.id !== null) return; ficher('');
   if (!aMoi()) { if (['glisse', 'attend', 'compte', 'pense', 'geste', 'range'].includes(partie.phase) && !net.on) film.vite = true; return; } if (loin) { loin = false; drawHud(); }
   const s = solSous(e.clientX, e.clientY) || [0, 0], v = actif(); flat.sol = s; flat.mode = ''; flat.x = e.clientX; flat.y = e.clientY; flat.pres = Math.hypot(s[0] - v.x, s[1] + v.z) < 0.17; if (saisir('doigt', s[0], s[1])) { flat.id = e.pointerId; prise.S.push([e.timeStamp / 1000, s[0] + prise.dx, s[1] + prise.du]); vibre(8); try { canvas.setPointerCapture(e.pointerId); } catch (_) { } }
 });
@@ -486,7 +487,7 @@ function camera(dt) {
   else if (state === 'jeu' && film.suivi !== null && ['glisse', 'attend', 'compte'].includes(P.phase)) { const q = vis[film.suivi]; let u = -q.z; if (P.phase !== 'glisse' || film.bout) u = Math.max(u, film.bout ? F().L : 0); else if (P.P[film.suivi].etat === TOMBE) { const m = vis.filter((w, i) => P.P[i].etat === TABLE && (P.P[i].vu || P.P[i].vx)); if (m.length) u = -m[0].z; } v = vueSuivi(u, P.phase === 'glisse' ? clamp(1 - (F().L - u - 0.25) / 0.9, 0, 1) : 1); k = 1 - Math.exp(-dt * (P.phase === 'glisse' ? 4.5 : 4)); }
   else if (state === 'jeu' && loin) v = vueSuivi(F().L); else v = vueLancer();
   table.suspensions(state === 'accueil');
-  if (!cam.vu || (CALME.matches && state !== 'accueil')) { k = 1; cam.vu = v.c.clone(); } V3.LerpToRef(cam.position, v.p, k, cam.position); V3.LerpToRef(cam.vu, v.c, k, cam.vu); cam.fov += (v.f - cam.fov) * k; cam.setTarget(cam.vu);
+  if (!cam.vu || (CALME.matches && state !== 'accueil')) { k = 1; cam.vu = v.c.clone(); } V3.LerpToRef(cam.position, v.p, k, cam.position); V3.LerpToRef(cam.vu, v.c, k, cam.vu); cam.fov += (v.f - cam.fov) * k; cam.setTarget(cam.vu); if (FINALE.on) { FINALE.camera(cam, dt); cam.vu.copyFrom(FINALE.vu.c); }
 }
 
 /* ============================================================
