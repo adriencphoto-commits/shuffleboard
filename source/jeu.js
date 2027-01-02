@@ -185,11 +185,12 @@ function conclure() {
   P.un = c.eq >= 0 ? c.eq : 1 - P.un; P.manche++; nouvelleManche(); if (state === 'jeu' && P.mode !== 'demo') say(`Manche ${P.manche}`, mien(0) ? 'tu lances le premier' : `${who()} lance le premier`, 1.5, EMAIL.creme);
 }
 const cleRecord = r => 'z4-' + r.format + '-' + r.glisse + '-' + r.sus, records = () => relis('shuffleboard-records') || {};
+const fete = gagne => Fete.lancer({ jeu: 'shuffleboard', gagne, son: cfg.sound, xr: xrOn, scene, devant: 0.7, taille: 0.28 });
 const reagir = () => setTimeout(() => { if (snd.ok) Verdict.salle(Verdict.par(snd, () => snd.out, 0.7)); }, 600); // la salle réagit
 function finir(eq) {
   const P = partie; P.etat = 'fini'; phase('fini'); over = eq === P.camp ? 0 : 1; garde('shuffleboard-partie', null); table.jetons.forEach(j => { j.isVisible = false; });
-  if (P.mode === 'serie') { const R0 = records(), k = cleRecord(P.r), av = R0[k] || 0; P.record = Math.max(av, P.s[0]); P.battu = P.s[0] > av; if (P.battu) { R0[k] = P.s[0]; garde('shuffleboard-records', R0); } say(P.battu ? 'Nouveau record !' : pluriel(P.s[0], 'point'), P.battu ? pluriel(P.s[0], 'point') + ' sur la série' : `ton record est à ${av}`, 2.6); snd.final(P.battu ? 0 : 2); if (P.battu) { Verdict.rendre({ d: 0, genre: 'record' }); reagir(); } }
-  else { const id = net.on ? 'duo' + net.code : cfg.style + cfg.level; if (carnet.table !== id) { carnet.table = id; carnet.manches = [0, 0]; } carnet.manches[over]++; const R = Verdict.rendre({ d: over, moi: P.s[P.camp], lui: P.s[1 - P.camp], style: cfg.style, sansDit: net.on, nom: who() }); say(R.mot, R.cite || R.phrase, 3, over ? COL.rose : COL.mint); snd.final(over); reagir(); if (net.on) net.save(); }
+  if (P.mode === 'serie') { const R0 = records(), k = cleRecord(P.r), av = R0[k] || 0; P.record = Math.max(av, P.s[0]); P.battu = P.s[0] > av; if (P.battu) { R0[k] = P.s[0]; garde('shuffleboard-records', R0); } say(P.battu ? 'Nouveau record !' : pluriel(P.s[0], 'point'), P.battu ? pluriel(P.s[0], 'point') + ' sur la série' : `ton record est à ${av}`, 2.6); snd.final(P.battu ? 0 : 2); if (P.battu) { Verdict.rendre({ d: 0, genre: 'record' }); reagir(); fete(true); } }
+  else { const id = net.on ? 'duo' + net.code : cfg.style + cfg.level; if (carnet.table !== id) { carnet.table = id; carnet.manches = [0, 0]; } carnet.manches[over]++; const R = Verdict.rendre({ d: over, moi: P.s[P.camp], lui: P.s[1 - P.camp], style: cfg.style, sansDit: net.on, nom: who() }); say(R.mot, R.cite || R.phrase, 3, over ? COL.rose : COL.mint); snd.final(over); reagir(); fete(!over); if (net.on) net.save(); }
   pulseAll(0.6, 150); drawDom(); clearTimeout(finir.h); finir.h = setTimeout(() => { if (state === 'jeu' && P.etat === 'fini') toMenu(); }, 2800);
 }
 
